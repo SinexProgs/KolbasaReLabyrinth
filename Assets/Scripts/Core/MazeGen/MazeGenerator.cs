@@ -36,7 +36,7 @@ namespace KRL.Core.MazeGen
             Vector2Int startPos = new Vector2Int(_random.Next(0, maze.Width), _random.Next(0, maze.Height));
             Direction startDir = (Direction)_random.Next(0, 4);
 
-            List<(Vector2Int pos, Direction dir)> unvCellsBuffer = new(4);
+            (MazeCell cell, Direction dir)[] unvCellsBuffer = new (MazeCell cell, Direction dir)[4];
 
             maze.SetExit( PlaceAnExit(maze, exitParams) );
             while (maze.Exit.RoomRect.Contains(startPos))
@@ -51,163 +51,139 @@ namespace KRL.Core.MazeGen
             return maze;
         }
 
-        private void GeneratePathLoop(Maze maze, MazeGeneratorParameters parameters, Vector2Int startPos, Direction startDir, List<(Vector2Int pos, Direction dir)> unvCellsBuffer)
+        private void GeneratePathLoop(Maze maze, MazeGeneratorParameters parameters, Vector2Int startPos, Direction startDir, (MazeCell cell, Direction dir)[] unvCellsBuffer)
         {
-            Vector2Int prevCell = UndefV2;
+            MazeCell prevCell = null;
             Direction prevDir = default;
-            Vector2Int curCell = startPos;
+            MazeCell curCell = maze.Cells[startPos.x, startPos.y];
             Direction curDir = startDir;
             do
             {
-                ClearMutualWalls(maze, prevCell, curCell);
+                ClearMutualWalls(prevCell, curCell);
                 
                 var nextCell = GetUnvisitedCellPos(maze, parameters, curCell, curDir, unvCellsBuffer);
-				if (nextCell.pos != UndefV2 && maze.Cells[nextCell.pos.x, nextCell.pos.y].CornerOfBigRoom)
+				if (nextCell.cell is { CornerOfBigRoom: true }) //nextCell.cell != null && nextCell.cell.CornerOfBigRoom
 				{
-					ClearMutualWalls(maze, curCell, nextCell.pos);
-                    maze.Cells[nextCell.pos.x, nextCell.pos.y].CornerOfBigRoom = false;
+					ClearMutualWalls(curCell, nextCell.cell);
+                    nextCell.cell.CornerOfBigRoom = false;
 					continue;
 				}
-                Vector2Int prevPrevCell = prevCell;
+                MazeCell prevPrevCell = prevCell;
                 Direction prevPrevDir = prevDir;
                 prevCell = curCell;
                 prevDir = curDir;
-                curCell = nextCell.pos;
+                curCell = nextCell.cell;
                 curDir = nextCell.dir;
-                if (curCell != UndefV2)
-                    maze.Cells[curCell.x, curCell.y].SetPrevCell(prevCell, prevDir, prevPrevCell, prevPrevDir);
+                if (curCell != null)
+                    curCell.SetPrevCell(prevCell, prevDir, prevPrevCell, prevPrevDir);
                 else
                 {
-                    while (nextCell.pos == UndefV2)
+                    while (nextCell.cell == null)
                     {
-                        if (curCell == UndefV2)
+                        if (curCell == null)
                         {
                             curCell = prevCell;
                             curDir = prevDir;
                         }
                         else
                         {
-                            var prevCellData = maze.Cells[curCell.x, curCell.y].PrevCell;
-                            curCell = prevCellData.pos1;
+                            var prevCellData = curCell.PrevCell;
+                            curCell = prevCellData.cell1;
                             curDir = prevCellData.dir1;
-                            prevCell = prevCellData.pos2;
+                            prevCell = prevCellData.cell2;
                             prevDir = prevCellData.dir2;
                         }
-                        if (curCell == UndefV2) break;
+                        if (curCell == null) break;
                         nextCell = GetUnvisitedCellPos(maze, parameters, curCell, curDir, unvCellsBuffer);
                     }
                 }
 
-            } while (curCell != UndefV2);
+            } while (curCell != null);
         }
 
-        private void GeneratePathRecursive(Maze maze, MazeGeneratorParameters parameters, Direction direction, Vector2Int prevCell, Vector2Int curCell, List<(Vector2Int pos, Direction dir)> unvCellsBuffer)
+        private (MazeCell cell, Direction dir) GetUnvisitedCellPos(Maze maze, MazeGeneratorParameters parameters, MazeCell currentCell, Direction lastDirection, (MazeCell cell, Direction dir)[] unvCellsBuffer)
         {
-            ClearMutualWalls(maze, prevCell, curCell);
-
-            Vector2Int nextCellPos = UndefV2;
-
-            do
+            int bufferCount = GetUnvisitedCells(maze, parameters, currentCell, unvCellsBuffer);
+            
+            if (bufferCount == 0) return (null, default);
+            if (bufferCount == 1) return unvCellsBuffer[0];
+            
+            bool changeDir = parameters.Curvature.RandomBool(_random);
+            if (!changeDir)
             {
-                var nextCell = GetUnvisitedCellPos(maze, parameters, curCell, direction, unvCellsBuffer);
-                nextCellPos = nextCell.pos;
-                direction = nextCell.dir;
-
-                if (nextCellPos != UndefV2)
+                for (int i = 0; i < bufferCount; i++)
                 {
-                    GeneratePathRecursive(maze, parameters, direction, curCell, nextCellPos, unvCellsBuffer);
-                }
-
-            } while (nextCellPos != UndefV2);
-        }
-
-        private (Vector2Int pos, Direction dir) GetUnvisitedCellPos(Maze maze, MazeGeneratorParameters parameters, Vector2Int currentCellPos, Direction lastDirection, List<(Vector2Int pos, Direction dir)> unvCellsBuffer)
-        {
-            GetUnvisitedCells(maze, parameters, currentCellPos, unvCellsBuffer);
-            if (unvCellsBuffer.Count == 0) return (UndefV2, default);
-            else if (unvCellsBuffer.Count == 1) return unvCellsBuffer.First();
-            else
-            {
-                bool changeDir = parameters.Curvature.RandomBool(_random);
-                if (changeDir)
-                {
-                    return unvCellsBuffer[_random.Next(unvCellsBuffer.Count)];
-                }
-                else
-                {
-                    foreach (var cell in unvCellsBuffer)
-                    {
-                        if (lastDirection == cell.dir) return cell;
-                    }
-                    return unvCellsBuffer[_random.Next(unvCellsBuffer.Count)];
+                    var cell = unvCellsBuffer[i];
+                    if (lastDirection == cell.dir) return cell;
                 }
             }
-
-            return unvCellsBuffer.First();
+            return unvCellsBuffer[_random.Next(bufferCount)];
         }
         
-        private void GetUnvisitedCells(Maze maze, MazeGeneratorParameters parameters, Vector2Int currentCellPos, List<(Vector2Int pos, Direction dir)> buffer)
+        private int GetUnvisitedCells(Maze maze, MazeGeneratorParameters parameters, MazeCell currentCell, (MazeCell cell, Direction dir)[] buffer)
         {
-            int width = maze.Width, height = maze.Height, curX = currentCellPos.x, curY = currentCellPos.y;
+            int width = maze.Width, height = maze.Height, curX = currentCell.Position.x, curY = currentCell.Position.y;
             int checkX = curX, checkY = curY;
-            
-            buffer.Clear();
+            MazeCell rightCell = null, upCell = null, downCell = null, leftCell = null;
+
+            int count = 0;
             
             // Check right
             checkX = curX + 1;
-            if (checkX < width && IsUnvisited(checkX, curY))
-                buffer.Add( (new Vector2Int(checkX, curY), Direction.Right) );
+            if (checkX < width && IsUnvisited(checkX, curY, out rightCell))
+                AddToBuffer(rightCell, Direction.Right);
             
             // Check up
             checkY = curY + 1;
-            if (checkY < height && IsUnvisited(curX, checkY))
-                buffer.Add( (new Vector2Int(curX, checkY), Direction.Up) );
+            if (checkY < height && IsUnvisited(curX, checkY, out upCell))
+                AddToBuffer(upCell, Direction.Up);
             
             // Check down
             checkY = curY - 1;
-            if (checkY >= 0 && IsUnvisited(curX, checkY))
-                buffer.Add( (new Vector2Int(curX, checkY), Direction.Down) );
+            if (checkY >= 0 && IsUnvisited(curX, checkY, out downCell))
+                AddToBuffer(downCell, Direction.Down);
             
             // Check left
             checkX = curX - 1;
-            if (checkX >= 0 && IsUnvisited(checkX, curY))
-                buffer.Add( (new Vector2Int(checkX, curY), Direction.Left) );
+            if (checkX >= 0 && IsUnvisited(checkX, curY, out leftCell))
+                AddToBuffer(leftCell, Direction.Left);
 
-            //return;
-            if (buffer.Count > 0 || !parameters.Connectiveness.RandomBool(_random)) return;
+            if (count > 0 || !parameters.Connectiveness.RandomBool(_random)) return count;
             
             // Check right
-            checkX = curX + 1;
-            if (checkX < width && maze.Cells[checkX, curY].Connectable)
-                buffer.Add( (new Vector2Int(checkX, curY), Direction.Right) );
+            if (rightCell != null && rightCell.Connectable)
+                AddToBuffer(rightCell, Direction.Right);
             
             // Check up
-            checkY = curY + 1;
-            if (checkY < height && maze.Cells[curX, checkY].Connectable)
-                buffer.Add( (new Vector2Int(curX, checkY), Direction.Up) );
+            if (upCell != null && upCell.Connectable)
+                AddToBuffer(upCell, Direction.Up);
             
             // Check down
-            checkY = curY - 1;
-            if (checkY >= 0 && maze.Cells[curX, checkY].Connectable)
-                buffer.Add( (new Vector2Int(curX, checkY), Direction.Down) );
+            if (downCell != null && downCell.Connectable)
+                AddToBuffer(downCell, Direction.Down);
             
             // Check left
-            checkX = curX - 1;
-            if (checkX >= 0 && maze.Cells[checkX, curY].Connectable)
-                buffer.Add( (new Vector2Int(checkX, curY), Direction.Left) );
+            if (leftCell != null && leftCell.Connectable)
+                AddToBuffer(leftCell, Direction.Left);
 
-            if (buffer.Count == 0) return;
+            if (count == 0) return 0;
 
-            Vector2Int connectCell = buffer.ElementAt(_random.Next(buffer.Count)).pos;
+            MazeCell connectCell = buffer[_random.Next(count)].cell;
             
-            ClearMutualWalls(maze, currentCellPos, connectCell);
-            
-            buffer.Clear();
+            ClearMutualWalls(currentCell, connectCell);
 
-            bool IsUnvisited(int x, int y)
+            return 0;
+
+            bool IsUnvisited(int x, int y, out MazeCell cellOut)
             {
-                ref MazeCell curCell = ref maze.Cells[x, y];
+                MazeCell curCell = maze.Cells[x, y];
+                cellOut = curCell;
                 return (!curCell.IsVisited() || (curCell.CornerOfBigRoom && parameters.ExitsFromBigRoom.RandomBool(_random))) && curCell.Connectable;
+            }
+            void AddToBuffer(MazeCell cell, Direction dir)
+            {
+                buffer[count] = (cell, dir);
+                count++;
             }
         }
         
@@ -223,6 +199,17 @@ namespace KRL.Core.MazeGen
             ref MazeCell curCellRef = ref maze.Cells[curCell.x, curCell.y];
             curCellRef.TurnOffWall(prevToCurDir.GetOppositeDir());
             curCellRef.AppearAsUnvisited = false;
+        }
+        private void ClearMutualWalls(MazeCell prevCell, MazeCell curCell)
+        {
+            if (prevCell == null || prevCell == curCell) return;
+            Direction prevToCurDir = DirectionUtils.GetDirection2Pos(prevCell.Position, curCell.Position);
+            
+            prevCell.TurnOffWall(prevToCurDir);
+            prevCell.AppearAsUnvisited = false;
+            
+            curCell.TurnOffWall(prevToCurDir.GetOppositeDir());
+            curCell.AppearAsUnvisited = false;
         }
         
         // TODO: Finish exit placement
@@ -274,7 +261,7 @@ namespace KRL.Core.MazeGen
 
         private void PlaceRooms(Maze maze, MazeGeneratorParameters parameters)
         {
-            HashSet<Vector2Int> roomCornersBuffer = new();
+            HashSet<MazeCell> roomCornersBuffer = new();
             HashSet<RectInt> rooms = new();
             int maxRoomSize = parameters.BigRoomSizeRange.GetMaxComponent();
             int maxRoomAmount = (maze.Width * maze.Height) / maxRoomSize.Squared();
@@ -301,12 +288,12 @@ namespace KRL.Core.MazeGen
             }
         }
 
-        private void PlaceRoom(Maze maze, Vector2Int origin, Vector2Int size, RoomMode mode, Direction exitDir, HashSet<Vector2Int> roomCornersBuffer)
+        private void PlaceRoom(Maze maze, Vector2Int origin, Vector2Int size, RoomMode mode, Direction exitDir, HashSet<MazeCell> roomCornersBuffer)
         {
             PlaceRoomMinMax(maze, origin, origin + size - Vector2Int.one, mode, exitDir, roomCornersBuffer);
         }
         
-        private void PlaceRoomMinMax(Maze maze, Vector2Int minPos, Vector2Int maxPos, RoomMode mode, Direction exitDir, HashSet<Vector2Int> roomCornersBuffer)
+        private void PlaceRoomMinMax(Maze maze, Vector2Int minPos, Vector2Int maxPos, RoomMode mode, Direction exitDir, HashSet<MazeCell> roomCornersBuffer)
         {
             //if (minPos.x == maxPos.x || minPos.y == maxPos.y) return;
             bool xFlipped = minPos.x > maxPos.x;
@@ -321,7 +308,7 @@ namespace KRL.Core.MazeGen
             {
                 for (int y = minPos.y; y <= maxPos.y; y++)
                 {
-                    ref MazeCell curCell = ref maze.Cells[x, y];
+                    MazeCell curCell = maze.Cells[x, y];
                     if (x != minPos.x) curCell.WallLeft = false;
                     if (x != maxPos.x) curCell.WallRight = false;
                     if (y != minPos.y) curCell.WallDown = false;
@@ -329,9 +316,9 @@ namespace KRL.Core.MazeGen
                     if (mode == RoomMode.RandomRoom && IsCorner(x, y))
                     {
                         curCell.CornerOfBigRoom = true;
-                        if (x > 0 && x < maze.Width - 1 && y > 0 && y < maze.Height - 1 && HasConnectableNeighbours(x, y))
+                        if (x > 0 && x < maze.Width - 1 && y > 0 && y < maze.Height - 1 && HasConnectableNeighbours(curCell))
                         {
-                            roomCornersBuffer.Add(new Vector2Int(x, y));
+                            roomCornersBuffer.Add(curCell);
                         }
                     }
                     else if (mode == RoomMode.ExitRoom)
@@ -346,8 +333,8 @@ namespace KRL.Core.MazeGen
 
             if (mode == RoomMode.RandomRoom)
             {
-                Vector2Int guarRoomExitPos = roomCornersBuffer.ElementAt(_random.Next(roomCornersBuffer.Count));
-                maze.Cells[guarRoomExitPos.x, guarRoomExitPos.y].AppearAsUnvisited = true;
+                MazeCell guarRoomExit = roomCornersBuffer.ElementAt(_random.Next(roomCornersBuffer.Count));
+                guarRoomExit.AppearAsUnvisited = true;
                 roomCornersBuffer.Clear();
             }
             
@@ -356,8 +343,9 @@ namespace KRL.Core.MazeGen
                 return x == minPos.x || x == maxPos.x || y == minPos.y || y == maxPos.y;
             }
 
-            bool HasConnectableNeighbours(int x, int y)
+            bool HasConnectableNeighbours(MazeCell cell)
             {
+                int x = cell.Position.x, y = cell.Position.y;
                 bool horizCheckBoth = false, vertCheckBoth = false;
                 sbyte horizCheckDir = 0, vertCheckDir = 0;
                 if (minPos.x == maxPos.x) { horizCheckBoth = true; }
@@ -391,13 +379,13 @@ namespace KRL.Core.MazeGen
 
                 bool CellCheck(int checkX, int checkY)
                 {
-                    ref MazeCell cell = ref maze.Cells[checkX, checkY];
-                    if (cell.CornerOfBigRoom && cell.AppearAsUnvisited)
+                    MazeCell checkCell = maze.Cells[checkX, checkY];
+                    if (checkCell.CornerOfBigRoom && checkCell.AppearAsUnvisited)
                     {
-                        ClearMutualWalls(maze, new Vector2Int(x, y), new Vector2Int(checkX, checkY));
-                        cell.AppearAsUnvisited = false;
+                        ClearMutualWalls(cell, checkCell);
+                        checkCell.AppearAsUnvisited = false;
                     }
-                    return cell.Connectable && !cell.CornerOfBigRoom;
+                    return checkCell.Connectable && !checkCell.CornerOfBigRoom;
                 }
             }
 
@@ -440,7 +428,7 @@ namespace KRL.Core.MazeGen
             }
         }
 
-        private void PostFixUnvisitedCells(Maze maze, MazeGeneratorParameters parameters, List<(Vector2Int pos, Direction dir)> unvCellsBuffer)
+        private void PostFixUnvisitedCells(Maze maze, MazeGeneratorParameters parameters, (MazeCell cell, Direction dir)[] unvCellsBuffer)
         {
             int prevX = -1, prevY = -1;
             //bool resetXYAfterFix = false;
@@ -449,7 +437,7 @@ namespace KRL.Core.MazeGen
             {
                 for (int y = 0; y < maze.Height; y++)
                 {
-                    ref MazeCell curCell = ref maze.Cells[x, y];
+                    MazeCell curCell = maze.Cells[x, y];
                     
                     if (!curCell.IsVisited())
                     {
@@ -477,7 +465,7 @@ namespace KRL.Core.MazeGen
                             {
                                 for (int sY = y; sY < maze.Height; sY++)
                                 {
-                                    ref MazeCell curSCell = ref maze.Cells[sX, sY];
+                                    MazeCell curSCell = maze.Cells[sX, sY];
                                     if (!curSCell.Connectable) continue;
                                     if (curSCell.IsVisited())
                                     {

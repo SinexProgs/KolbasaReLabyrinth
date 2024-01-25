@@ -7,7 +7,7 @@ public class MazeGenTestCell : MonoBehaviour
 {
     public GameObject WallUp, WallRight, WallDown, WallLeft;
 
-    private MazeCell _lastCell;
+    private string _lastText;
 
 #if UNITY_EDITOR
     private int activeDistUpdateTimer = 0;
@@ -18,7 +18,7 @@ public class MazeGenTestCell : MonoBehaviour
         const int activeDistUpdateDelay = 15;
         
         if (activeText)
-            UnityEditor.Handles.Label(transform.position, _lastCell.ToString(true));
+            UnityEditor.Handles.Label(transform.position, _lastText);
 
         activeDistUpdateTimer--;
         if (activeDistUpdateTimer < 0)
@@ -32,7 +32,7 @@ public class MazeGenTestCell : MonoBehaviour
 
     public void MatchCell(MazeCell cell)
     {
-        _lastCell = cell;
+        _lastText = cell.ToString(true);
         WallUp.SetActive(cell.WallUp);
         WallRight.SetActive(cell.WallRight);
         WallDown.SetActive(cell.WallDown);

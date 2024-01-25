@@ -13,6 +13,7 @@ namespace KRL.Core.MazeGen.Enums
         AppearAsUnvisited = 16,
         Connectable = 32,
         CornerOfBigRoom = 64,
+        PathfindingClosed = 128,
         Default = 47,
     }
 }

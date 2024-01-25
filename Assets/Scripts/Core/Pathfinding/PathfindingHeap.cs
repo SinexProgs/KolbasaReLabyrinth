@@ -6,23 +6,20 @@ namespace KRL.Core.Pathfinding
 {
     public class PathfindingHeap
     {
-        private List<Vector2Int> _list = new List<Vector2Int>();
-        private Maze _maze;
+        private List<MazeCell> _list = new List<MazeCell>();
 
-        public void SetMaze(Maze maze) => _maze = maze;
-        
-        public void Add(Vector2Int value)
+        public void Add(MazeCell value)
         {
             _list.Add(value);
             HeapifyUp(_list.Count - 1);
         }
 
-        public Vector2Int PeekTop()
+        public MazeCell PeekTop()
         {
             return _list[0];
         }
 
-        public Vector2Int PopTop()
+        public MazeCell PopTop()
         {
             var result = PeekTop();
             Swap(0, _list.Count - 1);
@@ -31,7 +28,7 @@ namespace KRL.Core.Pathfinding
             return result;
         }
 
-        public void Remove(Vector2Int value)
+        public void Remove(MazeCell value)
         {
             if (_list[_list.Count - 1] == value)
             {
@@ -44,9 +41,7 @@ namespace KRL.Core.Pathfinding
             _list.RemoveAt(_list.Count - 1);
 
             int parentIndex = (index - 1) / 2;
-            Vector2Int aVec = _list[index];
-            Vector2Int bVec = _list[parentIndex];
-            if (_maze.Cells[aVec.x, aVec.y].FCost - _maze.Cells[bVec.x, bVec.y].FCost < 0)
+            if (_list[index].FCost - _list[parentIndex].FCost < 0)
             {
                 HeapifyUp(index);
             }
@@ -56,7 +51,16 @@ namespace KRL.Core.Pathfinding
             }
         }
 
-        public bool Contains(Vector2Int value) => _list.Contains(value);
+        public bool Contains(MazeCell value) => _list.Contains(value);
+        public bool Contains(Vector2Int pos)
+        {
+            int count = Count;
+            for (int i = 0; i < count; i++)
+            {
+                if (pos == _list[i].Position) return true;
+            }
+            return false;
+        }
         public void Clear() => _list.Clear();
 
         public int Count => _list.Count;
@@ -66,9 +70,7 @@ namespace KRL.Core.Pathfinding
             while (index > 0)
             {
                 int parentIndex = (index - 1) / 2;
-                Vector2Int aVec = _list[index];
-                Vector2Int bVec = _list[parentIndex];
-                if (_maze.Cells[aVec.x, aVec.y].FCost - _maze.Cells[bVec.x, bVec.y].FCost < 0)
+                if (_list[index].FCost - _list[parentIndex].FCost < 0)
                 {
                     Swap(index, parentIndex);
                     index = parentIndex;
@@ -95,17 +97,13 @@ namespace KRL.Core.Pathfinding
                 var rightChildIndex = index * 2 + 2;
                 if (rightChildIndex < _list.Count)
                 {
-                    Vector2Int rightVec = _list[rightChildIndex];
-                    Vector2Int leftVec = _list[leftChildIndex];
-                    if (_maze.Cells[rightVec.x, rightVec.y].FCost - _maze.Cells[leftVec.x, leftVec.y].FCost < 0)
+                    if (_list[rightChildIndex].FCost - _list[leftChildIndex].FCost < 0)
                     {
                         bestChildIndex = rightChildIndex;
                     }
                 }
 
-                Vector2Int aVec = _list[bestChildIndex];
-                Vector2Int bVec = _list[index];
-                if (_maze.Cells[aVec.x, aVec.y].FCost - _maze.Cells[bVec.x, bVec.y].FCost < 0)
+                if (_list[bestChildIndex].FCost - _list[index].FCost < 0)
                 {
                     Swap(bestChildIndex, index);
                     index = bestChildIndex;

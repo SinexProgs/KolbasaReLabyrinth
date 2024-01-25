@@ -50,9 +50,8 @@ public class MazeGenTest : MonoBehaviour
     {
         unsafe
         {
-            print(Marshal.SizeOf<MazeCell>());
+            print(Marshal.SizeOf<MazeCell>(new MazeCell(0, 0)));
         }
-        //print(sizeof(MazeCell));
         _sw.Restart();
         if (BadMazeSearch)
         {

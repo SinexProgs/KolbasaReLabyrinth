@@ -24,7 +24,7 @@ namespace KRL.Core.MazeGen
             {
                 for (int y = 0; y < height; y++)
                 {
-                    Cells[x, y] = MazeCell.Default;
+                    Cells[x, y] = new MazeCell(x, y);
                 }
             }
             Width = width;

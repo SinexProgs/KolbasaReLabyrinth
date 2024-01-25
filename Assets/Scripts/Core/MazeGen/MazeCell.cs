@@ -7,10 +7,11 @@ using System.Runtime.InteropServices;
 namespace KRL.Core.MazeGen
 {
     [StructLayout(LayoutKind.Sequential)]
-    public struct MazeCell
+    public class MazeCell
     {
         public enum CellShape { DeadEnd, Straight, Corner, Single, Empty }
 
+        public Vector2Int Position;
         public MazeCellFlags Flags;
 
         #region Properties
@@ -42,21 +43,24 @@ namespace KRL.Core.MazeGen
         {
             get => (Flags & MCF.CornerOfBigRoom) == MCF.CornerOfBigRoom; set => Flags = value ? Flags | MCF.CornerOfBigRoom : Flags & ~MCF.CornerOfBigRoom;
         }
+        public bool PathfindingClosed
+        {
+            get => (Flags & MCF.PathfindingClosed) == MCF.PathfindingClosed; set => Flags = value ? Flags | MCF.PathfindingClosed : Flags & ~MCF.PathfindingClosed;
+        }
         #endregion
 
-        public (Vector2Int pos1, Direction dir1, Vector2Int pos2, Direction dir2) PrevCell;
+        public (MazeCell cell1, Direction dir1, MazeCell cell2, Direction dir2) PrevCell;
 
         public short GCost;
         public short HCost;
         public int FCost => GCost + HCost;
 
-        public static MazeCell Default => new MazeCell
+        public MazeCell(int x, int y)
         {
-            //WallUp = true, WallRight = true, WallDown = true, WallLeft = true,
-            //AppearAsUnvisited = false, Connectable = true, CornerOfBigRoom = false,
-            Flags = MazeCellFlags.Default,
-            PrevCell = (-Vector2Int.one, default, -Vector2Int.one, default)
-        };
+            Position = new Vector2Int(x, y);
+            Flags = MazeCellFlags.Default;
+            PrevCell = (null, default, null, default);
+        }
         
         public bool this[Direction direction]
         {
@@ -91,8 +95,8 @@ namespace KRL.Core.MazeGen
         //public void DisallowConnection() => Connectable = false;
         //public void AllowConnection() => Connectable = true;
         
-        public void SetPrevCell(Vector2Int prevCellPos, Direction prevCellDir, Vector2Int prevPrevCellPos, Direction prevPrevCellDir) => PrevCell = (prevCellPos, prevCellDir, prevPrevCellPos, prevPrevCellDir);
-        public void SetPrevCell((Vector2Int pos, Direction dir) prevCell, (Vector2Int pos, Direction dir) prevPrevCell) => PrevCell = (prevCell.pos, prevCell.dir, prevPrevCell.pos, prevPrevCell.dir);
+        public void SetPrevCell(MazeCell prevCell, Direction prevCellDir, MazeCell prevPrevCell, Direction prevPrevCellDir) => PrevCell = (prevCell, prevCellDir, prevPrevCell, prevPrevCellDir);
+        public void SetPrevCell((MazeCell cell, Direction dir) prevCell, (MazeCell cell, Direction dir) prevPrevCell) => PrevCell = (prevCell.cell, prevCell.dir, prevPrevCell.cell, prevPrevCell.dir);
         
         public bool IsVisited() => !AppearAsUnvisited && !(WallUp && WallRight && WallDown && WallLeft);
 
