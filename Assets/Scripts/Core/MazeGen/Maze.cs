@@ -35,6 +35,8 @@ namespace KRL.Core.MazeGen
         
         public void ScanKeyPositions(MazeMiscParameters parameters)
         {
+            int keysNeeded = parameters.Keys;
+            if (keysNeeded <= 0) return;
             KeyPositions = new List<Vector2Int>();
             for (int x = 0; x < Width; x++)
             {
@@ -46,7 +48,6 @@ namespace KRL.Core.MazeGen
                 }
             }
 
-            int keysNeeded = parameters.Keys;
             if (KeyPositions.Count < keysNeeded)
             {
                 int keysLeft = keysNeeded - KeyPositions.Count;

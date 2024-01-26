@@ -527,7 +527,7 @@ namespace KRL.Core.MazeGen
     [Serializable]
     public struct MazeMiscParameters
     {
-        [Min(1)] public int Keys;
+        [Min(0)] public int Keys;
         [Min(0)] public int Bricks;
     }
 }

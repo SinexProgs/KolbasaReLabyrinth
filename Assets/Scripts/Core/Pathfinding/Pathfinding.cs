@@ -34,7 +34,7 @@ namespace KRL.Core.Pathfinding
                 }
 
                 int neighboursCount =
-                    GetWalkableNeighbourCells(maze, currentCell, _neighbourCellsBuffer, null);
+                    GetWalkableNeighbourCells(maze, currentCell, _neighbourCellsBuffer);
                     //GetWalkableNeighbourCells(maze, currentCell, _neighbourCellsBuffer, _closedCellsBuffer);
                 for (int i = 0; i < neighboursCount; i++)
                 {
@@ -66,8 +66,7 @@ namespace KRL.Core.Pathfinding
             }
         }
 
-        private static int GetWalkableNeighbourCells(Maze maze, MazeCell curCell, MazeCell[] buffer,
-            HashSet<MazeCell> closedCells)
+        private static int GetWalkableNeighbourCells(Maze maze, MazeCell curCell, MazeCell[] buffer)
         {
             Vector2Int curPos = curCell.Position;
             int count = 0;
@@ -139,12 +138,23 @@ namespace KRL.Core.Pathfinding
         {
             path.Clear();
             MazeCell currentCell = targetCell;
+            Vector2Int prevCellPos = -Vector2Int.one;
             Vector2Int prevDiff = Vector2Int.zero;
-            // TODO: Don't add points along the straight line
             while (currentCell != startCell)
             {
-                path.AddPoint(currentCell.Position);
+                prevCellPos = currentCell.Position;
                 currentCell = currentCell.PrevCell.cell1; // PrevCell.cell1 === Parent
+                if (!OnSameAxis(prevCellPos, currentCell.Position))
+                    path.AddPoint(prevCellPos);
+            }
+            path.AddPoint(startCell.Position);
+
+            bool OnSameAxis(Vector2Int a, Vector2Int b)
+            {
+                Vector2Int curDiff = b - a;
+                bool sameAxis = curDiff == prevDiff;
+                prevDiff = curDiff;
+                return sameAxis;
             }
         }
 
@@ -164,5 +174,5 @@ namespace KRL.Core.Pathfinding
             }
             return false;
         }
-}
+    }
 }

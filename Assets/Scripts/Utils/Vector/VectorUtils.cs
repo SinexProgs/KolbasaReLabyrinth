@@ -9,11 +9,26 @@ namespace SinexProgs.Utils.Vector
         public static Vector2 SwapAxes(Vector2 vector)       => new (vector.y, vector.x);
         public static Vector2Int SwapAxes(Vector2Int vector) => new (vector.y, vector.x);
 
+        #region Round, Floor, Ceil
+
+        public static Vector2Int Round(Vector2 vector) => new((int)MathF.Round(vector.x), (int)MathF.Round(vector.y));
+        public static Vector3Int Round(Vector3 vector) => new((int)MathF.Round(vector.x), (int)MathF.Round(vector.y), (int)MathF.Round(vector.z));
+        public static Vector2Int Floor(Vector2 vector) => new((int)MathF.Floor(vector.x), (int)MathF.Floor(vector.y));
+        public static Vector3Int Floor(Vector3 vector) => new((int)MathF.Floor(vector.x), (int)MathF.Floor(vector.y), (int)MathF.Floor(vector.z));
+        public static Vector2Int Ceiling(Vector2 vector) => new((int)MathF.Ceiling(vector.x), (int)MathF.Ceiling(vector.y));
+        public static Vector3Int Ceiling(Vector3 vector) => new((int)MathF.Ceiling(vector.x), (int)MathF.Ceiling(vector.y), (int)MathF.Ceiling(vector.z));
+
+        #endregion
+        
+        #region Abs
+        
         public static Vector2 Abs(Vector2 vector)       => new (Math.Abs(vector.x), Math.Abs(vector.y));
         public static Vector2Int Abs(Vector2Int vector) => new (Math.Abs(vector.x), Math.Abs(vector.y));
         public static Vector3 Abs(Vector3 vector)       => new (Math.Abs(vector.x), Math.Abs(vector.y), Math.Abs(vector.z));
         public static Vector3Int Abs(Vector3Int vector) => new (Math.Abs(vector.x), Math.Abs(vector.y), Math.Abs(vector.z));
         public static Vector4 Abs(Vector4 vector)       => new (Math.Abs(vector.x), Math.Abs(vector.y), Math.Abs(vector.z), Math.Abs(vector.w));
+        
+        #endregion
 
         #region SqrDistance
 
