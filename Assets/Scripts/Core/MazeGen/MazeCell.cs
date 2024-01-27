@@ -51,8 +51,8 @@ namespace KRL.Core.MazeGen
 
         public (MazeCell cell1, Direction dir1, MazeCell cell2, Direction dir2) PrevCell;
 
-        public short GCost;
-        public short HCost;
+        public ushort GCost;
+        public ushort HCost;
         public int FCost => GCost + HCost;
 
         public MazeCell(int x, int y)

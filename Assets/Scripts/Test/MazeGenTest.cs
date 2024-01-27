@@ -18,6 +18,7 @@ public class MazeGenTest : MonoBehaviour
     public MazeMiscParameters MiscParameters;
     public MazeGenTestCell CellPrefab;
     public GameObject KeyPrefab;
+    //public GameObject KeyPrefab;
     public int Seed;
     public bool UseSeed = false;
     //public bool Recursion = false;

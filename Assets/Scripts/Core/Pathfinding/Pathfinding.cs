@@ -28,7 +28,7 @@ namespace KRL.Core.Pathfinding
 
                 if (currentCell == targetCell)
                 {
-                    TracePath(maze, startCell, targetCell, path);
+                    TracePath(startCell, targetCell, path);
                     Cleanup();
                     return;
                 }
@@ -42,8 +42,8 @@ namespace KRL.Core.Pathfinding
                     int costToNeighbour = currentCell.GCost + GetDistance(currentCell.Position, neighbourCell.Position);
                     if (costToNeighbour < neighbourCell.GCost || !_openedCellsBuffer.Contains(neighbourCell))
                     {
-                        neighbourCell.GCost = (short)costToNeighbour;
-                        neighbourCell.HCost = (short)GetDistance(neighbourCell.Position, targetPos);
+                        neighbourCell.GCost = (ushort)costToNeighbour;
+                        neighbourCell.HCost = (ushort)GetDistance(neighbourCell.Position, targetPos);
                         neighbourCell.PrevCell.cell1 = currentCell; // PrevCell.cell1 === Parent
                         if (!_openedCellsBuffer.Contains(neighbourCell)) _openedCellsBuffer.Add(neighbourCell);
                     }
@@ -90,25 +90,26 @@ namespace KRL.Core.Pathfinding
             if (curPos.y < maze.Height - 1 && NeighbourCheckStraight(checkPos, Direction.Up, out checkCell))
                 AddPosToBuffer();
 
-            /*// Check Right-Down
+            // Check Right-Down
             checkPos = new Vector2Int(curPos.x + 1, curPos.y - 1);
             if (curPos.x < maze.Width - 1 && curPos.y > 0 &&
-                NeighbourCheckDiagonal(checkPos, Direction.Right, Direction.Down))
+                NeighbourCheckDiagonal(checkPos, Direction.Right, Direction.Down, out checkCell))
                 AddPosToBuffer();
             // Check Left-Down
             checkPos = new Vector2Int(curPos.x - 1, curPos.y - 1);
-            if (curPos.x > 0 && curPos.y > 0 && NeighbourCheckDiagonal(checkPos, Direction.Left, Direction.Down))
+            if (curPos.x > 0 && curPos.y > 0 &&
+                NeighbourCheckDiagonal(checkPos, Direction.Left, Direction.Down, out checkCell))
                 AddPosToBuffer();
             // Check Right-Up
             checkPos = new Vector2Int(curPos.x + 1, curPos.y + 1);
             if (curPos.x < maze.Width - 1 && curPos.y < maze.Height - 1 &&
-                NeighbourCheckDiagonal(checkPos, Direction.Right, Direction.Up))
+                NeighbourCheckDiagonal(checkPos, Direction.Right, Direction.Up, out checkCell))
                 AddPosToBuffer();
             // Check Left-Up
             checkPos = new Vector2Int(curPos.x - 1, curPos.y + 1);
             if (curPos.x > 0 && curPos.y < maze.Height - 1 &&
-                NeighbourCheckDiagonal(checkPos, Direction.Left, Direction.Up))
-                AddPosToBuffer();*/
+                NeighbourCheckDiagonal(checkPos, Direction.Left, Direction.Up, out checkCell))
+                AddPosToBuffer();
 
             return count;
 
@@ -124,7 +125,8 @@ namespace KRL.Core.Pathfinding
             {
                 checkCell = maze.Cells[checkPos.x, checkPos.y];
                 //return !closedCells.Contains(checkCell) && checkCell.Connectable && !curCell[horizDir] && !curCell[vertDir];
-                return !checkCell.PathfindingClosed && checkCell.Connectable && !curCell[horizDir] && !curCell[vertDir];
+                return !checkCell.PathfindingClosed && checkCell.Connectable && !curCell[horizDir] && !curCell[vertDir] &&
+                       !maze.Cells[checkPos.x, curPos.y][vertDir] && !maze.Cells[curPos.x, checkPos.y][horizDir];
             }
 
             void AddPosToBuffer()
@@ -134,7 +136,7 @@ namespace KRL.Core.Pathfinding
             }
         }
 
-        private static void TracePath(Maze maze, MazeCell startCell, MazeCell targetCell, Path path)
+        private static void TracePath(MazeCell startCell, MazeCell targetCell, Path path)
         {
             path.Clear();
             MazeCell currentCell = targetCell;

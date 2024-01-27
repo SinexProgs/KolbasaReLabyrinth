@@ -47,6 +47,7 @@ namespace KRL.Core.MazeGen
             if (postCheck) PostFixUnvisitedCells(maze, parameters, unvCellsBuffer);
             
             maze.ScanKeyPositions(miscParams);
+            maze.GenerateNavigation();
             
             return maze;
         }

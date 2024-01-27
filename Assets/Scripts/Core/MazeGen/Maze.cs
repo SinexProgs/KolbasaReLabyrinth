@@ -12,6 +12,7 @@ namespace KRL.Core.MazeGen
         public MazeCell[,] Cells { get; private set; }
         //public (MazeCell, MazeCell, WallSide) exit;
         public List<Vector2Int> KeyPositions { get; private set; }
+        public List<Vector2Int> NavPoints { get; private set; }
         public MazeExitResult Exit { get; private set; }
         
         public int Width { get; private set; }
@@ -78,6 +79,19 @@ namespace KRL.Core.MazeGen
                         }
                     }
                     KeyPositions.Add(prevPos);
+                }
+            }
+        }
+        public void GenerateNavigation()
+        {
+            NavPoints = new List<Vector2Int>();
+            for (int x = 0; x < Width; x++)
+            {
+                for (int y = 0; y < Height; y++)
+                {
+                    MazeCell curCell = Cells[x, y];
+                    if (curCell.GetShape() != MazeCell.CellShape.Straight && curCell.Connectable)
+                        NavPoints.Add(new Vector2Int(x, y));
                 }
             }
         }
