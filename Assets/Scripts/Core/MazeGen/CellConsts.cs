@@ -1,6 +1,6 @@
-namespace KRL.Core.Pathfinding
+namespace KRL.Core.MazeGen
 {
-    public static class PathfindingConsts
+    public static class CellConsts
     {
         public const int StraightCost = 5;
         public const int DiagonalCost = 7;

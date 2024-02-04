@@ -46,7 +46,7 @@ namespace KRL.Core.MazeGen.Enums
                 case < 0: return Direction.Down;
             }
 
-            throw new Exception($"Can't calculate direction from non-straight path! From: {from.ToString()} | To: {to.ToString()}");
+            throw new Exception($"Can't calculate direction from 2 same points! From: {from.ToString()} | To: {to.ToString()}");
         }
         public static Direction VectorToDirection(Vector2Int vector)
         {
@@ -61,8 +61,47 @@ namespace KRL.Core.MazeGen.Enums
                 case < 0: return Direction.Down;
             }
 
-            throw new Exception($"Can't calculate direction from non-straight vector! {vector}");
+            throw new Exception($"Can't calculate direction from zero vector! {vector}");
         }
+
+        public static (Direction xDir, Direction yDir) VectorToSidedDirections(Vector2Int vector)
+        {
+            Direction xDir = default;
+            Direction yDir = default;
+            switch (vector.x)
+            {
+                case > 0: xDir = Direction.Right; break;
+                case < 0: xDir = Direction.Left;  break;
+            }
+            switch (vector.y)
+            {
+                case > 0: yDir = Direction.Up;   break;
+                case < 0: yDir = Direction.Down; break;
+            }
+
+            return (xDir, yDir);
+        }
+
+        public static (Direction mDir, Direction sDir) VectorToDirections(Vector2Int vector)
+        {
+            var dirs = VectorToSidedDirections(vector);
+            Vector2Int absVec = VectorUtils.Abs(vector);
+            
+            if (absVec.x >= absVec.y)
+                return (dirs.xDir, dirs.yDir);
+            else
+                return (dirs.yDir, dirs.xDir);
+        }
+        public static (Direction mDir, Direction sDir) PrioritizeDirsByVector((Direction xDir, Direction yDir) dirs, Vector2Int vector)
+        {
+            Vector2Int absVec = VectorUtils.Abs(vector);
+            
+            if (absVec.x >= absVec.y)
+                return (dirs.xDir, dirs.yDir);
+            else
+                return (dirs.yDir, dirs.xDir);
+        }
+        
         public static Vector2Int DirectionToVector(Direction direction)
         {
             switch (direction)
@@ -133,6 +172,18 @@ namespace KRL.Core.MazeGen.Enums
                 case Direction.Up:    return up;
                 case Direction.Down:  return down;
                 case Direction.Left:  return left;
+                default:              return default;
+            }
+        }
+
+        public static int GetAxisFromDirection(Direction direction, Vector2Int vector)
+        {
+            switch (direction)
+            {
+                case Direction.Right: return vector.x;
+                case Direction.Up:    return vector.y;
+                case Direction.Down:  return -vector.y;
+                case Direction.Left:  return -vector.x;
                 default:              return default;
             }
         }

@@ -262,10 +262,13 @@ namespace KRL.Core.MazeGen
 
         private void PlaceRooms(Maze maze, MazeGeneratorParameters parameters)
         {
-            HashSet<MazeCell> roomCornersBuffer = new();
-            HashSet<RectInt> rooms = new();
             int maxRoomSize = parameters.BigRoomSizeRange.GetMaxComponent();
             int maxRoomAmount = (maze.Width * maze.Height) / maxRoomSize.Squared();
+            MazeCell[] roomCornersBuffer = new MazeCell[maxRoomSize * 4 - 4];
+            //HashSet<MazeCell> roomCornersBuffer = new();
+            int roomsCount = 0;
+            RectInt[] rooms = new RectInt[maxRoomAmount];
+            //HashSet<RectInt> rooms = new();
             for (int i = 0; i < maxRoomAmount; i++)
             {
                 if (!parameters.BigRoomChance.RandomBool(_random)) continue;
@@ -276,26 +279,27 @@ namespace KRL.Core.MazeGen
                 RectInt roomRect = new RectInt(roomPos, roomSize);
                 bool overlappingOtherRoom = roomRect.Overlaps(maze.Exit.RoomRect);
                 if (overlappingOtherRoom) continue;
-                foreach (var room in rooms)
+                for (int j = 0; j < roomsCount; j++)
                 {
-                    if (roomRect.Overlaps(room))
+                    if (roomRect.Overlaps(rooms[j]))
                     {
                         overlappingOtherRoom = true; break;
                     }
                 }
                 if (overlappingOtherRoom) continue;
-                rooms.Add(roomRect);
+                rooms[roomsCount++] = roomRect;
                 PlaceRoom(maze, roomPos, roomSize, RoomMode.RandomRoom, default, roomCornersBuffer);
             }
         }
 
-        private void PlaceRoom(Maze maze, Vector2Int origin, Vector2Int size, RoomMode mode, Direction exitDir, HashSet<MazeCell> roomCornersBuffer)
+        private void PlaceRoom(Maze maze, Vector2Int origin, Vector2Int size, RoomMode mode, Direction exitDir, MazeCell[] roomCornersBuffer)
         {
             PlaceRoomMinMax(maze, origin, origin + size - Vector2Int.one, mode, exitDir, roomCornersBuffer);
         }
         
-        private void PlaceRoomMinMax(Maze maze, Vector2Int minPos, Vector2Int maxPos, RoomMode mode, Direction exitDir, HashSet<MazeCell> roomCornersBuffer)
+        private void PlaceRoomMinMax(Maze maze, Vector2Int minPos, Vector2Int maxPos, RoomMode mode, Direction exitDir, MazeCell[] roomCornersBuffer)
         {
+            int roomCornersCount = 0;
             //if (minPos.x == maxPos.x || minPos.y == maxPos.y) return;
             bool xFlipped = minPos.x > maxPos.x;
             if (xFlipped)
@@ -319,7 +323,7 @@ namespace KRL.Core.MazeGen
                         curCell.CornerOfBigRoom = true;
                         if (x > 0 && x < maze.Width - 1 && y > 0 && y < maze.Height - 1 && HasConnectableNeighbours(curCell))
                         {
-                            roomCornersBuffer.Add(curCell);
+                            roomCornersBuffer[roomCornersCount++] = curCell;
                         }
                     }
                     else if (mode == RoomMode.ExitRoom)
@@ -334,9 +338,8 @@ namespace KRL.Core.MazeGen
 
             if (mode == RoomMode.RandomRoom)
             {
-                MazeCell guarRoomExit = roomCornersBuffer.ElementAt(_random.Next(roomCornersBuffer.Count));
+                MazeCell guarRoomExit = roomCornersBuffer[_random.Next(roomCornersCount)];
                 guarRoomExit.AppearAsUnvisited = true;
-                roomCornersBuffer.Clear();
             }
             
             bool IsCorner(int x, int y)
@@ -348,7 +351,8 @@ namespace KRL.Core.MazeGen
             {
                 int x = cell.Position.x, y = cell.Position.y;
                 bool horizCheckBoth = false, vertCheckBoth = false;
-                sbyte horizCheckDir = 0, vertCheckDir = 0;
+                int horizCheckDir = 0, vertCheckDir = 0;
+                
                 if (minPos.x == maxPos.x) { horizCheckBoth = true; }
                 else
                 {
@@ -359,6 +363,7 @@ namespace KRL.Core.MazeGen
                         default: horizCheckDir = 0; break;
                     }
                 }
+                
                 if (minPos.y == maxPos.y) { vertCheckBoth = true; }
                 else
                 {
@@ -449,8 +454,7 @@ namespace KRL.Core.MazeGen
                             Vector2Int pathStartVector = Vector2Int.zero;
                             if (xDiff != 0) pathStartVector.x = xDiff;
                             else if (yDiff != 0) pathStartVector.y = yDiff;
-                            else
-                                throw new Exception("Prev position was set but is equal to the current cell (something really bad happened!).");
+                            else throw new Exception("Prev position was set but is equal to the current cell (something really bad happened!).");
                             GeneratePathLoop(maze, parameters, new Vector2Int(x, y) - pathStartVector, DirectionUtils.VectorToDirection(pathStartVector), unvCellsBuffer);
                             prevX = x; prevY = y;
                             /*if (resetXYAfterFix)
@@ -487,12 +491,9 @@ namespace KRL.Core.MazeGen
                             }
                         }
                     }
-                    else
+                    else if (curCell.Connectable)
                     {
-                        if (curCell.Connectable)
-                        {
-                            prevX = x; prevY = y;
-                        }
+                        prevX = x; prevY = y;
                     }
                 }
             }

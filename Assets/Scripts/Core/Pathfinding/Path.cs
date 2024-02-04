@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using SinexProgs.Utils.Vector;
 using UnityEngine;
-using static KRL.Core.Pathfinding.PathfindingConsts;
+using static KRL.Core.MazeGen.CellConsts;
 
 namespace KRL.Core.Pathfinding
 {

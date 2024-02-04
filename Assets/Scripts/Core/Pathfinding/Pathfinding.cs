@@ -4,7 +4,7 @@ using KRL.Core.MazeGen;
 using KRL.Core.MazeGen.Enums;
 using SinexProgs.Utils.Vector;
 using UnityEngine;
-using static KRL.Core.Pathfinding.PathfindingConsts;
+using static KRL.Core.MazeGen.CellConsts;
 
 namespace KRL.Core.Pathfinding
 {
@@ -76,40 +76,40 @@ namespace KRL.Core.Pathfinding
             // Check Left
             checkPos = curPos + Vector2Int.left;
             if (curPos.x > 0 && NeighbourCheckStraight(checkPos, Direction.Left, out checkCell))
-                AddPosToBuffer();
+                buffer[count++] = checkCell;
             // Check Right
             checkPos = curPos + Vector2Int.right;
             if (curPos.x < maze.Width - 1 && NeighbourCheckStraight(checkPos, Direction.Right, out checkCell))
-                AddPosToBuffer();
+                buffer[count++] = checkCell;
             // Check Down
             checkPos = curPos + Vector2Int.down;
             if (curPos.y > 0 && NeighbourCheckStraight(checkPos, Direction.Down, out checkCell))
-                AddPosToBuffer();
+                buffer[count++] = checkCell;
             // Check Up
             checkPos = curPos + Vector2Int.up;
             if (curPos.y < maze.Height - 1 && NeighbourCheckStraight(checkPos, Direction.Up, out checkCell))
-                AddPosToBuffer();
+                buffer[count++] = checkCell;
 
             // Check Right-Down
             checkPos = new Vector2Int(curPos.x + 1, curPos.y - 1);
             if (curPos.x < maze.Width - 1 && curPos.y > 0 &&
                 NeighbourCheckDiagonal(checkPos, Direction.Right, Direction.Down, out checkCell))
-                AddPosToBuffer();
+                buffer[count++] = checkCell;
             // Check Left-Down
             checkPos = new Vector2Int(curPos.x - 1, curPos.y - 1);
             if (curPos.x > 0 && curPos.y > 0 &&
                 NeighbourCheckDiagonal(checkPos, Direction.Left, Direction.Down, out checkCell))
-                AddPosToBuffer();
+                buffer[count++] = checkCell;
             // Check Right-Up
             checkPos = new Vector2Int(curPos.x + 1, curPos.y + 1);
             if (curPos.x < maze.Width - 1 && curPos.y < maze.Height - 1 &&
                 NeighbourCheckDiagonal(checkPos, Direction.Right, Direction.Up, out checkCell))
-                AddPosToBuffer();
+                buffer[count++] = checkCell;
             // Check Left-Up
             checkPos = new Vector2Int(curPos.x - 1, curPos.y + 1);
             if (curPos.x > 0 && curPos.y < maze.Height - 1 &&
                 NeighbourCheckDiagonal(checkPos, Direction.Left, Direction.Up, out checkCell))
-                AddPosToBuffer();
+                buffer[count++] = checkCell;
 
             return count;
 
@@ -127,12 +127,6 @@ namespace KRL.Core.Pathfinding
                 //return !closedCells.Contains(checkCell) && checkCell.Connectable && !curCell[horizDir] && !curCell[vertDir];
                 return !checkCell.PathfindingClosed && checkCell.Connectable && !curCell[horizDir] && !curCell[vertDir] &&
                        !maze.Cells[checkPos.x, curPos.y][vertDir] && !maze.Cells[curPos.x, checkPos.y][horizDir];
-            }
-
-            void AddPosToBuffer()
-            {
-                buffer[count] = checkCell;
-                count++;
             }
         }
 
