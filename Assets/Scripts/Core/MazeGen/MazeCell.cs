@@ -3,6 +3,7 @@ using KRL.Core.MazeGen.Enums;
 using UnityEngine;
 using MCF = KRL.Core.MazeGen.Enums.MazeCellFlags;
 using System.Runtime.InteropServices;
+using KRL.Core.Pathfinding;
 
 namespace KRL.Core.MazeGen
 {
@@ -48,7 +49,7 @@ namespace KRL.Core.MazeGen
             get => (Flags & MCF.PathfindingClosed) == MCF.PathfindingClosed; set => Flags = value ? Flags | MCF.PathfindingClosed : Flags & ~MCF.PathfindingClosed;
         }
         #endregion
-
+        
         public (MazeCell cell1, Direction dir1, MazeCell cell2, Direction dir2) PrevCell;
 
         public ushort GCost;

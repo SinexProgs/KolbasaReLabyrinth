@@ -32,5 +32,22 @@ namespace SinexProgs.Utils.Vector
 
         public static Vector2 AxesSwapped(this Vector2 vector)       => new Vector2   (vector.y, vector.x);
         public static Vector2Int AxesSwapped(this Vector2Int vector) => new Vector2Int(vector.y, vector.x);
+        
+        public static void ClampManhattan(this Vector2Int vector, int maxLength)
+        {
+            if (vector.x > maxLength)  vector.x = maxLength;
+            else if (vector.x < -maxLength) vector.x = -maxLength;
+            if (vector.y > maxLength)  vector.y = maxLength;
+            else if (vector.y < -maxLength) vector.y = -maxLength;
+        }
+        public static void ClampManhattan(this Vector3Int vector, int maxLength)
+        {
+            if (vector.x > maxLength)  vector.x = maxLength;
+            else if (vector.x < -maxLength) vector.x = -maxLength;
+            if (vector.y > maxLength)  vector.y = maxLength;
+            else if (vector.y < -maxLength) vector.y = -maxLength;
+            if (vector.z > maxLength)  vector.z = maxLength;
+            else if (vector.z < -maxLength) vector.z = -maxLength;
+        }
     }
 }
