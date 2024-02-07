@@ -113,6 +113,17 @@ namespace KRL.Core.MazeGen.Enums
                 default:              return Vector2Int.zero;
             }
         }
+        public static Vector2 DirectionToVectorF(Direction direction)
+        {
+            switch (direction)
+            {
+                case Direction.Right: return Vector2.right;
+                case Direction.Up:    return Vector2.up;
+                case Direction.Down:  return Vector2.down;
+                case Direction.Left:  return Vector2.left;
+                default:              return Vector2.zero;
+            }
+        }
         public static float DirectionToAngleDeg(Direction direction)
         {
             switch (direction)
@@ -185,6 +196,35 @@ namespace KRL.Core.MazeGen.Enums
                 case Direction.Down:  return -vector.y;
                 case Direction.Left:  return -vector.x;
                 default:              return default;
+            }
+        }
+
+        public static (Vector2Int a, Vector2Int b) AssignVectorsFromMainDir(Vector2Int a, Vector2Int b, Direction dir)
+        {
+            if (dir.IsHorizontal())
+                return a.y >= b.y ? (Vector2Int.up, Vector2Int.down) : (Vector2Int.down, Vector2Int.up);
+            else
+                return a.x >= b.x ? (Vector2Int.right, Vector2Int.left) : (Vector2Int.left, Vector2Int.right);
+        }
+        public static (Vector2 a, Vector2 b) AssignVectorFsFromMainDir(Vector2Int a, Vector2Int b, Direction dir)
+        {
+            if (a != b)
+            {
+                if (dir.IsHorizontal())
+                    return a.y > b.y ? (Vector2.up, Vector2.down) : (Vector2.down, Vector2.up);
+                else
+                    return a.x > b.x ? (Vector2.right, Vector2.left) : (Vector2.left, Vector2.right);
+            }
+            else
+            {
+                switch (dir)
+                {
+                    case Direction.Right: return (Vector2.up, Vector2.down);
+                    case Direction.Up: return (Vector2.right, Vector2.left);
+                    case Direction.Down: return (Vector2.left, Vector2.right);
+                    case Direction.Left: return (Vector2.down, Vector2.up);
+                    default: return default;
+                }
             }
         }
     }

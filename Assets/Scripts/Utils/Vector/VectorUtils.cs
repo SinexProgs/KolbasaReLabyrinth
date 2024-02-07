@@ -9,6 +9,16 @@ namespace SinexProgs.Utils.Vector
         public static Vector2 SwapAxes(Vector2 vector)       => new (vector.y, vector.x);
         public static Vector2Int SwapAxes(Vector2Int vector) => new (vector.y, vector.x);
 
+        #region Sum Of Values
+
+        public static float SumOfValues(Vector2 vector)  => vector.x + vector.y;
+        public static int SumOfValues(Vector2Int vector) => vector.x + vector.y;
+        public static float SumOfValues(Vector3 vector)  => vector.x + vector.y + vector.z;
+        public static int SumOfValues(Vector3Int vector) => vector.x + vector.y + vector.z;
+        public static float SumOfValues(Vector4 vector)  => vector.x + vector.y + vector.z + vector.w;
+
+        #endregion
+        
         #region Round, Floor, Ceil
 
         public static Vector2Int Round(Vector2 vector) => new((int)MathF.Round(vector.x), (int)MathF.Round(vector.y));

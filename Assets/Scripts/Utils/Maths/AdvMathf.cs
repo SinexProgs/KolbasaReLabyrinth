@@ -61,5 +61,7 @@ namespace SinexProgs.Utils.Maths
         }
 
         #endregion
+
+        public static int CeilDivision(int a, int b) => (a - 1) / b + 1;
     }
 }

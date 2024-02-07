@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.CompilerServices;
 using KRL.Core.MazeGen.Enums;
 using UnityEngine;
 using MCF = KRL.Core.MazeGen.Enums.MazeCellFlags;
@@ -47,6 +48,22 @@ namespace KRL.Core.MazeGen
         public bool PathfindingClosed
         {
             get => (Flags & MCF.PathfindingClosed) == MCF.PathfindingClosed; set => Flags = value ? Flags | MCF.PathfindingClosed : Flags & ~MCF.PathfindingClosed;
+        }
+        public bool WallUpMeshed
+        {
+            get => (Flags & MCF.WallUpMeshed) == MCF.WallUpMeshed; set => Flags = value ? Flags | MCF.WallUpMeshed : Flags & ~MCF.WallUpMeshed;
+        }
+        public bool WallRightMeshed
+        {
+            get => (Flags & MCF.WallRightMeshed) == MCF.WallRightMeshed; set => Flags = value ? Flags | MCF.WallRightMeshed : Flags & ~MCF.WallRightMeshed;
+        }
+        public bool WallDownMeshed
+        {
+            get => (Flags & MCF.WallDownMeshed) == MCF.WallDownMeshed; set => Flags = value ? Flags | MCF.WallDownMeshed : Flags & ~MCF.WallDownMeshed;
+        }
+        public bool WallLeftMeshed
+        {
+            get => (Flags & MCF.WallLeftMeshed) == MCF.WallLeftMeshed; set => Flags = value ? Flags | MCF.WallLeftMeshed : Flags & ~MCF.WallLeftMeshed;
         }
         #endregion
         
@@ -101,6 +118,29 @@ namespace KRL.Core.MazeGen
         
         public bool IsVisited() => !AppearAsUnvisited && !(WallUp && WallRight && WallDown && WallLeft);
 
+        public bool GetWallMeshed(Direction direction)
+        {
+            switch (direction)
+            {
+                case Direction.Up:    return WallUpMeshed;
+                case Direction.Right: return WallRightMeshed;
+                case Direction.Down:  return WallDownMeshed;
+                case Direction.Left:  return WallLeftMeshed;
+                default: throw new IndexOutOfRangeException("Invalid wall index!");
+            }
+        }
+        public void SetWallMeshed(Direction direction, bool value)
+        {
+            switch (direction)
+            {
+                case Direction.Up:    WallUpMeshed    = value; break;
+                case Direction.Right: WallRightMeshed = value; break;
+                case Direction.Down:  WallDownMeshed  = value; break;
+                case Direction.Left:  WallLeftMeshed  = value; break;
+                default: throw new IndexOutOfRangeException("Invalid wall index!");
+            }
+        }
+        
         public CellShape GetShape()
         {
             for (CellShape i = CellShape.DeadEnd; i < CellShape.Empty; i++)

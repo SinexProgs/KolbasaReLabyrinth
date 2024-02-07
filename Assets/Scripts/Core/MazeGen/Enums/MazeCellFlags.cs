@@ -3,7 +3,7 @@ using System;
 namespace KRL.Core.MazeGen.Enums
 {
     [Flags]
-    public enum MazeCellFlags : byte
+    public enum MazeCellFlags : ushort
     {
         None = 0,
         WallUp = 1,
@@ -14,6 +14,10 @@ namespace KRL.Core.MazeGen.Enums
         Connectable = 32,
         CornerOfBigRoom = 64,
         PathfindingClosed = 128,
+        WallUpMeshed = 256,
+        WallRightMeshed = 512,
+        WallDownMeshed = 1024,
+        WallLeftMeshed = 2048,
         Default = 47,
     }
 }

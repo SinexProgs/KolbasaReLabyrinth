@@ -3,10 +3,12 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using KRL.Core.MazeGen;
+using KRL.Core.MazeGen.Builders;
 using KRL.Core.MazeGen.Enums;
 using SinexProgs.Utils.Vector;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Serialization;
 using Debug = UnityEngine.Debug;
 
 public class MazeGenTest : MonoBehaviour
@@ -29,6 +31,8 @@ public class MazeGenTest : MonoBehaviour
     [Space]
     public bool PostCheck = true;
     public bool LogInTicks;
+    [FormerlySerializedAs("planarBuilder")] [Space]
+    public PlanarMazeBuilder PlanarBuilder;
     //[Header("Gizmos")]
     //public Direction rotDirection = Direction.Right;
     //public float rotDelay = 1f;
@@ -176,6 +180,11 @@ public class MazeGenTest : MonoBehaviour
 
     private void PlaceMaze()
     {
+        if (PlanarBuilder != null)
+        {
+            PlanarBuilder.BuildMaze(_maze);
+            return;
+        }
         _cellGrid = new MazeGenTestCell[Parameters.Width, Parameters.Height];
         for (int x = 0; x < Parameters.Width; x++)
         {

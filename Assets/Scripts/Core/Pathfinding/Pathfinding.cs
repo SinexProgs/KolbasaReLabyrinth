@@ -14,6 +14,8 @@ namespace KRL.Core.Pathfinding
         private static PathfindingHeap _openedCellsBuffer = new PathfindingHeap();
         //private static HashSet<MazeCell> _closedCellsBuffer = new HashSet<MazeCell>();
 
+        private static readonly Vector2Int UndefV2 = -Vector2Int.one;
+        
         public static void CalculatePath(Maze maze, Vector2Int startPos, Vector2Int targetPos, Path path)
         {
             MazeCell startCell = maze.Cells[startPos.x, startPos.y];
@@ -134,18 +136,21 @@ namespace KRL.Core.Pathfinding
         {
             path.Clear();
             MazeCell currentCell = targetCell;
-            Vector2Int prevCellPos = -Vector2Int.one;
             Vector2Int prevDiff = Vector2Int.zero;
             while (currentCell != startCell)
             {
-                prevCellPos = currentCell.Position;
-                currentCell = currentCell.PrevCell.cell1; // PrevCell.cell1 === Parent
-                if (!OnSameAxis(prevCellPos, currentCell.Position))
-                    path.AddPoint(prevCellPos);
+                //prevCellPos = currentCell.Position;
+                //currentCell = currentCell.PrevCell.cell1; // PrevCell.cell1 === Parent
+                MazeCell nextCell = currentCell.PrevCell.cell1;
+                if (!OnSameAxis(currentCell.Position, nextCell.Position, ref prevDiff))
+                {
+                    path.AddPoint(currentCell.Position);
+                }
+                currentCell = nextCell;
             }
             path.AddPoint(startCell.Position);
 
-            bool OnSameAxis(Vector2Int a, Vector2Int b)
+            bool OnSameAxis(Vector2Int a, Vector2Int b, ref Vector2Int prevDiff)
             {
                 Vector2Int curDiff = b - a;
                 bool sameAxis = curDiff == prevDiff;
