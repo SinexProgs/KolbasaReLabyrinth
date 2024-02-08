@@ -172,6 +172,10 @@ public class MazeGenTest : MonoBehaviour
     
     public void CleanupMaze()
     {
+        if (PlanarBuilder != null)
+        {
+            PlanarBuilder.DEBUG_ClearPrevChunks();
+        }
         foreach (var cell in _cellGrid) if (cell != null) DestroyImmediate(cell.gameObject);
         foreach (var key in _keys) if (key != null) DestroyImmediate(key);
         _cellGrid = new MazeGenTestCell[0, 0];

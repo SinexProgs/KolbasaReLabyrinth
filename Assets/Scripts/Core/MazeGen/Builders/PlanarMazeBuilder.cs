@@ -11,11 +11,14 @@ namespace KRL.Core.MazeGen.Builders
 {
     public class PlanarMazeBuilder : MonoBehaviour, IMazeBuilder
     {
+        [Header("Geometry")]
         [SerializeField, Range(0f, 1f)] private float _wallThickness = 0.125f;
         [SerializeField] private float _wallHeight = 1f;
         [SerializeField] private bool _splitIntoChunks;
-        [SerializeField] private MeshFilter _testMeshFilter;
-        [SerializeField] private Material _testMeshMaterial;
+        [Header("Texture")]
+        [SerializeField] private Vector2 _textureTiling = Vector2.one;
+        [SerializeField] private Vector2 _textureOffset = Vector2.zero;
+        [SerializeField] private Material _material;
 
         private Stopwatch _sw = new();
         private List<GameObject> _prevChunks = new List<GameObject>();
@@ -24,11 +27,8 @@ namespace KRL.Core.MazeGen.Builders
         
         public void BuildMaze(Maze maze)
         {
-            foreach (var go in _prevChunks)
-            {
-                DestroyImmediate(go);
-            }
-            
+            DEBUG_ClearPrevChunks();
+        
             _sw.Restart();
 
             Vector2Int chunksCount = new Vector2Int(AdvMathf.CeilDivision(maze.Width, BuildersConsts.ChunkSize),
@@ -41,7 +41,8 @@ namespace KRL.Core.MazeGen.Builders
                 List<Vector3> verts = new();
                 List<int> tris = new();
                 List<Vector3> norms = new();
-                MeshData meshData = new MeshData(verts, tris, norms);
+                List<Vector2> uvs = new();
+                MeshData meshData = new MeshData(verts, tris, norms, uvs);
                 
                 RectInt curChunk = GetChunkRect(new Vector2Int(chuckX, chuckY));
                 curChunk.xMax = Math.Min(curChunk.xMax, maze.Width);
@@ -56,10 +57,12 @@ namespace KRL.Core.MazeGen.Builders
                 mesh.SetVertices(verts);
                 mesh.SetTriangles(tris, 0);
                 mesh.SetNormals(norms);
+                mesh.SetUVs(0, uvs);
+                //mesh.Optimize();
                 //_testMeshFilter.sharedMesh = mesh;
                 GameObject curChunkGO = new GameObject();
                 curChunkGO.AddComponent<MeshFilter>().sharedMesh = mesh;
-                curChunkGO.AddComponent<MeshRenderer>().sharedMaterial = _testMeshMaterial;
+                curChunkGO.AddComponent<MeshRenderer>().sharedMaterial = _material;
                 _prevChunks.Add(curChunkGO);
             }
             
@@ -77,7 +80,7 @@ namespace KRL.Core.MazeGen.Builders
                     Direction fromDir = curWall.GetFromDir();
                     PlaceWall(curWall, mesh);
                     var wallCaps = curWall.GetWallCaps(_wallThickness / 2f);
-                    Vector3 wallCapNorm = DirectionUtils.DirectionToVectorF(fromDir);
+                    Vector3 wallCapNorm = DirectionUtils.DirectionToVectorF(fromDir).ToVector3();
                     //bool front = fromDir.IsHorizontal();
                     bool front = curWall.Dir is Direction.Right or Direction.Down;
                     if (curWall.FromCap)
@@ -94,6 +97,7 @@ namespace KRL.Core.MazeGen.Builders
             Vector2Int wallFrom = Vector2Int.zero, wallTo = Vector2Int.zero;
             bool wallFromExtend = false, wallToExtend = false;
             bool wallFromCap = false, wallToCap = false;
+            bool dirIsMax = dir.IsMax();
             Vector2Int wallVec = DirectionUtils.DirectionToVector(dir);
             Direction moveDir = dir.GetNeighborDir();
             Direction moveDirOp = moveDir.GetOppositeDir();
@@ -107,17 +111,17 @@ namespace KRL.Core.MazeGen.Builders
                 curCell.SetWallMeshed(dir, true);
                 prevCell = curCell;
                 curPos += moveVec;
-                if (IsValidPos(maze, curPos))
+                if (maze.IsValidPosition(curPos))
                 {
                     curCell = maze.Cells[curPos.x, curPos.y];
                     if (!curCell[dir])
                     {
                         Vector2Int checkPos = curPos + wallVec;
-                        if (IsValidPos(maze, checkPos))
+                        if (maze.IsValidPosition(checkPos))
                         {
                             bool checkWall = maze.Cells[checkPos.x, checkPos.y][moveDirOp];
                             wallToExtend = !prevCell[moveDir] && checkWall;
-                            if (dir.IsMax()) // a hack to prevent creation second cap on the same place
+                            if (dirIsMax) // a hack to prevent creation second cap on the same place
                                 wallToCap = !prevCell[moveDir] && !checkWall;
                         }
                         break;
@@ -134,17 +138,18 @@ namespace KRL.Core.MazeGen.Builders
                 curCell.SetWallMeshed(dir, true);
                 prevCell = curCell;
                 curPos -= moveVec;
-                if (IsValidPos(maze, curPos))
+                if (maze.IsValidPosition(curPos))
                 {
+                    
                     curCell = maze.Cells[curPos.x, curPos.y];
                     if (!curCell[dir])
                     {
                         Vector2Int checkPos = curPos + wallVec;
-                        if (IsValidPos(maze, checkPos))
+                        if (maze.IsValidPosition(checkPos))
                         {
                             bool checkWall = maze.Cells[checkPos.x, checkPos.y][moveDir];
                             wallFromExtend = !prevCell[moveDirOp] && checkWall;
-                            if (dir.IsMax()) // a hack to prevent creation second cap on the same place
+                            if (dirIsMax) // a hack to prevent creation second cap on the same place
                                 wallFromCap = !prevCell[moveDirOp] && !checkWall;
                         }
                         break;
@@ -155,20 +160,9 @@ namespace KRL.Core.MazeGen.Builders
             }
             return new Wall(wallFrom, wallFromExtend, wallFromCap, wallTo, wallToExtend, wallToCap, dir, moveDir);
 
-            bool PosCheck() => IsValidPos(maze, curPos, curChunk) && (curCell = maze.Cells[curPos.x, curPos.y])[dir];
+            //bool PosCheck() => IsValidPos(maze, curPos, curChunk) && (curCell = maze.Cells[curPos.x, curPos.y])[dir];
         }
 
-        private bool IsValidPos(Maze maze, Vector2Int pos)
-        {
-            if (pos.x < 0 || pos.x >= maze.Width || pos.y < 0 || pos.y >= maze.Height) return false;
-            return true;
-        }
-        private bool IsValidPos(Maze maze, Vector2Int pos, Vector2Int startChunk)
-        {
-            if (pos.x < 0 || pos.x >= maze.Width || pos.y < 0 || pos.y >= maze.Height || startChunk != GetChunk(pos))
-                return false;
-            return true;
-        }
         
         private void PlaceWall(Wall wall, MeshData mesh)
         {
@@ -195,6 +189,11 @@ namespace KRL.Core.MazeGen.Builders
             int index2 = mesh.Verts.Count; mesh.Verts.Add(tStartVert);
             int index3 = mesh.Verts.Count; mesh.Verts.Add(tEndVert);
             
+            mesh.UVs.Add(CalculateUV(bStartVert, planeNorm));
+            mesh.UVs.Add(CalculateUV(bEndVert, planeNorm));
+            mesh.UVs.Add(CalculateUV(tStartVert, planeNorm));
+            mesh.UVs.Add(CalculateUV(tEndVert, planeNorm));
+            
             mesh.Norms.Add(planeNorm); mesh.Norms.Add(planeNorm); mesh.Norms.Add(planeNorm); mesh.Norms.Add(planeNorm);
             
             if (front)
@@ -219,10 +218,26 @@ namespace KRL.Core.MazeGen.Builders
             }
         }
 
+        private Vector2 CalculateUV(Vector3 position, Vector3 normal)
+        {
+            //float xUV = Mathf.Lerp(position.x, position.z, MathF.Abs(normal.x));
+            float xUV = Mathf.Lerp(position.x, position.z, MathF.Abs(normal.x));
+            Vector2 rawUV = new Vector2(xUV, position.y);
+            return (rawUV / _wallHeight) * _textureTiling + _textureOffset;
+        }
+        
         private Vector2Int GetChunk(Vector2Int point) => point / BuildersConsts.ChunkSize;
         private RectInt GetChunkRect(Vector2Int chunk)
         {
             return new RectInt(chunk * BuildersConsts.ChunkSize, ChunkSize2D);
+        }
+        
+        public void DEBUG_ClearPrevChunks()
+        {
+            foreach (var go in _prevChunks)
+            {
+                DestroyImmediate(go);
+            }
         }
         
         private class MeshData
@@ -230,12 +245,14 @@ namespace KRL.Core.MazeGen.Builders
             public List<Vector3> Verts;
             public List<int> Tris;
             public List<Vector3> Norms;
+            public List<Vector2> UVs;
 
-            public MeshData(List<Vector3> verts, List<int> tris, List<Vector3> norms)
+            public MeshData(List<Vector3> verts, List<int> tris, List<Vector3> norms, List<Vector2> uvs)
             {
                 Verts = verts;
                 Tris = tris;
                 Norms = norms;
+                UVs = uvs;
             }
         }
         

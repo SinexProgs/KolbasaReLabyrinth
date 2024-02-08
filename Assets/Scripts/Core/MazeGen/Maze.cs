@@ -123,7 +123,7 @@ namespace KRL.Core.MazeGen
                     y += dirYSign;
                     cost += CellConsts.DiagonalCost;
                     dist += CellConsts.DiagonalDist;
-                } while (x >= 0 && x < Width && y >= 0 && y < Height);
+                } while (IsValidPosition(x, y));
             }
             else if (direction.x == 0 || direction.y == 0)
             {
@@ -164,7 +164,7 @@ namespace KRL.Core.MazeGen
                         cost += CellConsts.StraightCost;
                         dist += CellConsts.StraightDist;
                     }
-                } while (x >= 0 && x < Width && y >= 0 && y < Height);
+                } while (IsValidPosition(x, y));
             }
 
             return new MazeRaycastHit(null, wall, cost, dist);
@@ -235,7 +235,7 @@ namespace KRL.Core.MazeGen
                     y += dirYSign;
                     cost += CellConsts.DiagonalCost;
                     dist += CellConsts.DiagonalDist;
-                } while (x >= 0 && x < Width && y >= 0 && y < Height);
+                } while (IsValidPosition(x, y));
             }
             else if (direction.x == 0 || direction.y == 0)
             {
@@ -276,7 +276,7 @@ namespace KRL.Core.MazeGen
                         cost += CellConsts.StraightCost;
                         dist += CellConsts.StraightDist;
                     }
-                } while (x >= 0 && x < Width && y >= 0 && y < Height);
+                } while (IsValidPosition(x, y));
             }
 
             result = new MazeRaycastHit(curCell, wall, cost, dist);
@@ -354,7 +354,7 @@ namespace KRL.Core.MazeGen
                     y += dirYSign;
                     cost += CellConsts.DiagonalCost;
                     dist += CellConsts.DiagonalDist;
-                } while (x >= 0 && x < Width && y >= 0 && y < Height);
+                } while (IsValidPosition(x, y));
             }
             else if (direction.x == 0 || direction.y == 0)
             {
@@ -395,7 +395,7 @@ namespace KRL.Core.MazeGen
                         cost += CellConsts.StraightCost;
                         dist += CellConsts.StraightDist;
                     }
-                } while (x >= 0 && x < Width && y >= 0 && y < Height);
+                } while (IsValidPosition(x, y));
             }
 
             result = new MazeRaycastHit(curCell, wall, cost, dist);
@@ -474,7 +474,7 @@ namespace KRL.Core.MazeGen
                     y += dirYSign;
                     cost += CellConsts.DiagonalCost;
                     dist += CellConsts.DiagonalDist;
-                } while (x >= 0 && x < Width && y >= 0 && y < Height);
+                } while (IsValidPosition(x, y));
             }
             else if (direction.x == 0 || direction.y == 0)
             {
@@ -515,7 +515,7 @@ namespace KRL.Core.MazeGen
                         cost += CellConsts.StraightCost;
                         dist += CellConsts.StraightDist;
                     }
-                } while (x >= 0 && x < Width && y >= 0 && y < Height);
+                } while (IsValidPosition(x, y));
             }
 
             result = new MazeRaycastHit(curCell, wall, cost, dist);
@@ -575,7 +575,7 @@ namespace KRL.Core.MazeGen
         }
         private bool CheckWallP(int x, int y, Direction dir, ref Direction wallSet)
         {
-            if (x < 0 || x >= Width || y < 0 || y >= Height) return false;
+            if (IsInvalidPosition(x, y)) return false;
             if (Cells[x, y][dir])
             {
                 wallSet = dir;
@@ -585,6 +585,15 @@ namespace KRL.Core.MazeGen
         }
         
         #endregion
+
+        public bool IsValidPosition(Vector2Int pos) => pos.x >= 0 && pos.x < Width && pos.y >= 0 && pos.y < Height;
+        public bool IsValidPosition(int x, int y) => x >= 0 && x < Width && y >= 0 && y < Height;
+        
+        public bool IsInvalidPosition(Vector2Int pos) => pos.x < 0 || pos.x >= Width || pos.y < 0 || pos.y >= Height;
+        public bool IsInvalidPosition(int x, int y) => x < 0 || x >= Width || y < 0 || y >= Height;
+        
+        public bool IsPointOnEdge(Vector2Int pos) => pos.x == 0 || pos.x == Width - 1 || pos.y == 0 || pos.y == Height - 1;
+        public bool IsPointOnEdge(int x, int y) => x == 0 || x == Width - 1 || y == 0 || y == Height - 1;
     }
 
     public struct MazeRaycastHit

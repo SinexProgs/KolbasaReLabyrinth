@@ -73,6 +73,9 @@ namespace KRL.Core.MazeGen
         public ushort HCost;
         public int FCost => GCost + HCost;
 
+        public MazeCell NCell1, NCell2, NCell3, NCell4, NCell5, NCell6, NCell7, NCell8;
+        private byte _nCellsCount;
+
         public MazeCell(int x, int y)
         {
             Position = new Vector2Int(x, y);
@@ -139,6 +142,51 @@ namespace KRL.Core.MazeGen
                 case Direction.Left:  WallLeftMeshed  = value; break;
                 default: throw new IndexOutOfRangeException("Invalid wall index!");
             }
+        }
+        
+        public MazeCell GetNCell(int index)
+        {
+            switch (index)
+            {
+                case 0: return NCell1;
+                case 1: return NCell2;
+                case 2: return NCell3;
+                case 3: return NCell4;
+                case 4: return NCell5;
+                case 5: return NCell6;
+                case 6: return NCell7;
+                case 7: return NCell8;
+                default: throw new IndexOutOfRangeException("Invalid NCell index!");
+            }
+        }
+        public void SetNCell(int index, MazeCell value)
+        {
+            switch (index)
+            {
+                case 0: NCell1 = value; _nCellsCount = 1; break;
+                case 1: NCell2 = value; _nCellsCount = 2; break;
+                case 2: NCell3 = value; _nCellsCount = 3; break;
+                case 3: NCell4 = value; _nCellsCount = 4; break;
+                case 4: NCell5 = value; _nCellsCount = 5; break;
+                case 5: NCell6 = value; _nCellsCount = 6; break;
+                case 6: NCell7 = value; _nCellsCount = 7; break;
+                case 7: NCell8 = value; _nCellsCount = 8; break;
+                default: throw new IndexOutOfRangeException("Invalid NCell index!");
+            }
+        }
+        public void AddNCell(MazeCell value)
+        {
+            if (!ContainsNCell(value))
+                SetNCell(_nCellsCount, value);
+        }
+
+        public bool ContainsNCell(MazeCell cell)
+        {
+            for (int i = 0; i < _nCellsCount; i++)
+            {
+                if (GetNCell(i) == cell) return true;
+            }
+            return false;
         }
         
         public CellShape GetShape()

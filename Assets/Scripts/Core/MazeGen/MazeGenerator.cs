@@ -30,24 +30,29 @@ namespace KRL.Core.MazeGen
             _random = new Random(seed);
         }
 
-        public Maze GenerateMaze(MazeGeneratorParameters parameters, MazeExitParameters exitParams, MazeMiscParameters miscParams, bool postCheck)
+        public Maze GenerateMaze(MazeGeneratorParameters parameters, MazeExitParameters exitParams, MazeMiscParameters miscParams, bool postCheck = false)
         {
             Maze maze = new Maze(parameters.Width, parameters.Height);
             Vector2Int startPos = new Vector2Int(_random.Next(0, maze.Width), _random.Next(0, maze.Height));
             Direction startDir = (Direction)_random.Next(0, 4);
-
+            
             (MazeCell cell, Direction dir)[] unvCellsBuffer = new (MazeCell cell, Direction dir)[4];
-
+            
             maze.SetExit( PlaceAnExit(maze, exitParams) );
             while (maze.Exit.RoomRect.Contains(startPos))
                 startPos = new Vector2Int(_random.Next(0, maze.Width), _random.Next(0, maze.Height));
             PlaceRooms(maze, parameters);
             GeneratePathLoop(maze, parameters, startPos, startDir, unvCellsBuffer);
-
-            if (postCheck) PostFixUnvisitedCells(maze, parameters, unvCellsBuffer);
+            
+            #if UNITY_EDITOR
+            if (postCheck)
+            #endif
+            PostFixUnvisitedCells(maze, parameters, unvCellsBuffer);
+            
+            Pathfinding.Pathfinding.ProcessNeighboursForMaze(maze);
             
             maze.ScanKeyPositions(miscParams);
-            maze.GenerateNavigation();
+            //maze.GenerateNavigation();
             
             return maze;
         }

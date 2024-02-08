@@ -10,7 +10,6 @@ namespace KRL.Core.Pathfinding
 {
     public static class Pathfinding
     {
-        private static MazeCell[] _neighbourCellsBuffer = new MazeCell[8];
         private static PathfindingHeap _openedCellsBuffer = new PathfindingHeap();
         //private static HashSet<MazeCell> _closedCellsBuffer = new HashSet<MazeCell>();
 
@@ -35,12 +34,11 @@ namespace KRL.Core.Pathfinding
                     return;
                 }
 
-                int neighboursCount =
-                    GetWalkableNeighbourCells(maze, currentCell, _neighbourCellsBuffer);
-                    //GetWalkableNeighbourCells(maze, currentCell, _neighbourCellsBuffer, _closedCellsBuffer);
-                for (int i = 0; i < neighboursCount; i++)
+                for (int i = 0; i < 8; i++)
                 {
-                    MazeCell neighbourCell = _neighbourCellsBuffer[i];
+                    MazeCell neighbourCell = currentCell.GetNCell(i);
+                    if (neighbourCell == null) break;
+                    if (neighbourCell.PathfindingClosed) continue;
                     int costToNeighbour = currentCell.GCost + GetDistance(currentCell.Position, neighbourCell.Position);
                     if (costToNeighbour < neighbourCell.GCost || !_openedCellsBuffer.Contains(neighbourCell))
                     {
@@ -65,70 +63,6 @@ namespace KRL.Core.Pathfinding
                         maze.Cells[x, y].PathfindingClosed = false;
                     }
                 }
-            }
-        }
-
-        private static int GetWalkableNeighbourCells(Maze maze, MazeCell curCell, MazeCell[] buffer)
-        {
-            Vector2Int curPos = curCell.Position;
-            int count = 0;
-            Vector2Int checkPos;
-            MazeCell checkCell;
-
-            // Check Left
-            checkPos = curPos + Vector2Int.left;
-            if (curPos.x > 0 && NeighbourCheckStraight(checkPos, Direction.Left, out checkCell))
-                buffer[count++] = checkCell;
-            // Check Right
-            checkPos = curPos + Vector2Int.right;
-            if (curPos.x < maze.Width - 1 && NeighbourCheckStraight(checkPos, Direction.Right, out checkCell))
-                buffer[count++] = checkCell;
-            // Check Down
-            checkPos = curPos + Vector2Int.down;
-            if (curPos.y > 0 && NeighbourCheckStraight(checkPos, Direction.Down, out checkCell))
-                buffer[count++] = checkCell;
-            // Check Up
-            checkPos = curPos + Vector2Int.up;
-            if (curPos.y < maze.Height - 1 && NeighbourCheckStraight(checkPos, Direction.Up, out checkCell))
-                buffer[count++] = checkCell;
-
-            // Check Right-Down
-            checkPos = new Vector2Int(curPos.x + 1, curPos.y - 1);
-            if (curPos.x < maze.Width - 1 && curPos.y > 0 &&
-                NeighbourCheckDiagonal(checkPos, Direction.Right, Direction.Down, out checkCell))
-                buffer[count++] = checkCell;
-            // Check Left-Down
-            checkPos = new Vector2Int(curPos.x - 1, curPos.y - 1);
-            if (curPos.x > 0 && curPos.y > 0 &&
-                NeighbourCheckDiagonal(checkPos, Direction.Left, Direction.Down, out checkCell))
-                buffer[count++] = checkCell;
-            // Check Right-Up
-            checkPos = new Vector2Int(curPos.x + 1, curPos.y + 1);
-            if (curPos.x < maze.Width - 1 && curPos.y < maze.Height - 1 &&
-                NeighbourCheckDiagonal(checkPos, Direction.Right, Direction.Up, out checkCell))
-                buffer[count++] = checkCell;
-            // Check Left-Up
-            checkPos = new Vector2Int(curPos.x - 1, curPos.y + 1);
-            if (curPos.x > 0 && curPos.y < maze.Height - 1 &&
-                NeighbourCheckDiagonal(checkPos, Direction.Left, Direction.Up, out checkCell))
-                buffer[count++] = checkCell;
-
-            return count;
-
-            bool NeighbourCheckStraight(Vector2Int checkPos, Direction checkDir, out MazeCell checkCell)
-            {
-                checkCell = maze.Cells[checkPos.x, checkPos.y];
-                //return !closedCells.Contains(checkCell) && checkCell.Connectable &&
-                return !checkCell.PathfindingClosed && checkCell.Connectable &&
-                       !curCell[checkDir];
-            }
-
-            bool NeighbourCheckDiagonal(Vector2Int checkPos, Direction horizDir, Direction vertDir, out MazeCell checkCell)
-            {
-                checkCell = maze.Cells[checkPos.x, checkPos.y];
-                //return !closedCells.Contains(checkCell) && checkCell.Connectable && !curCell[horizDir] && !curCell[vertDir];
-                return !checkCell.PathfindingClosed && checkCell.Connectable && !curCell[horizDir] && !curCell[vertDir] &&
-                       !maze.Cells[checkPos.x, curPos.y][vertDir] && !maze.Cells[curPos.x, checkPos.y][horizDir];
             }
         }
 
@@ -167,13 +101,83 @@ namespace KRL.Core.Pathfinding
             return DiagonalCost * dst.x + StraightCost * (dst.y - dst.x);
         }
 
-        private static bool Contains(this HashSet<MazeCell> set, Vector2Int pos)
+        public static void ProcessNeighboursForMaze(Maze maze)
         {
-            foreach (var cell in set)
+            for (int x = 0; x < maze.Width; x++)
             {
-                if (cell.Position == pos) return true;
+                for (int y = 0; y < maze.Height; y++)
+                {
+                    MazeCell curCell = maze.Cells[x, y];
+                    GetWalkableNeighbourCells(maze, curCell);
+                }
             }
-            return false;
+        }
+        
+        private static void GetWalkableNeighbourCells(Maze maze, MazeCell curCell)
+        {
+            Vector2Int curPos = curCell.Position;
+            Vector2Int checkPos;
+            MazeCell checkCell;
+
+            // Check Left
+            checkPos = curPos + Vector2Int.left;
+            if (curPos.x > 0 && NeighbourCheckStraight(checkPos, Direction.Left, out checkCell))
+                AddNCells(curCell, checkCell);
+            // Check Right
+            checkPos = curPos + Vector2Int.right;
+            if (curPos.x < maze.Width - 1 && NeighbourCheckStraight(checkPos, Direction.Right, out checkCell))
+                AddNCells(curCell, checkCell);
+            // Check Down
+            checkPos = curPos + Vector2Int.down;
+            if (curPos.y > 0 && NeighbourCheckStraight(checkPos, Direction.Down, out checkCell))
+                AddNCells(curCell, checkCell);
+            // Check Up
+            checkPos = curPos + Vector2Int.up;
+            if (curPos.y < maze.Height - 1 && NeighbourCheckStraight(checkPos, Direction.Up, out checkCell))
+                AddNCells(curCell, checkCell);
+
+            // Check Right-Down
+            checkPos = new Vector2Int(curPos.x + 1, curPos.y - 1);
+            if (curPos.x < maze.Width - 1 && curPos.y > 0 &&
+                NeighbourCheckDiagonal(checkPos, Direction.Right, Direction.Down, out checkCell))
+                AddNCells(curCell, checkCell);
+            // Check Left-Down
+            checkPos = new Vector2Int(curPos.x - 1, curPos.y - 1);
+            if (curPos.x > 0 && curPos.y > 0 &&
+                NeighbourCheckDiagonal(checkPos, Direction.Left, Direction.Down, out checkCell))
+                AddNCells(curCell, checkCell);
+            // Check Right-Up
+            checkPos = new Vector2Int(curPos.x + 1, curPos.y + 1);
+            if (curPos.x < maze.Width - 1 && curPos.y < maze.Height - 1 &&
+                NeighbourCheckDiagonal(checkPos, Direction.Right, Direction.Up, out checkCell))
+                AddNCells(curCell, checkCell);
+            // Check Left-Up
+            checkPos = new Vector2Int(curPos.x - 1, curPos.y + 1);
+            if (curPos.x > 0 && curPos.y < maze.Height - 1 &&
+                NeighbourCheckDiagonal(checkPos, Direction.Left, Direction.Up, out checkCell))
+                AddNCells(curCell, checkCell);
+
+            bool NeighbourCheckStraight(Vector2Int checkPos, Direction checkDir, out MazeCell checkCell)
+            {
+                checkCell = maze.Cells[checkPos.x, checkPos.y];
+                //return !closedCells.Contains(checkCell) && checkCell.Connectable &&
+                return /*!checkCell.PathfindingClosed &&*/ checkCell.Connectable &&
+                       !curCell[checkDir];
+            }
+
+            bool NeighbourCheckDiagonal(Vector2Int checkPos, Direction horizDir, Direction vertDir, out MazeCell checkCell)
+            {
+                checkCell = maze.Cells[checkPos.x, checkPos.y];
+                //return !closedCells.Contains(checkCell) && checkCell.Connectable && !curCell[horizDir] && !curCell[vertDir];
+                return /*!checkCell.PathfindingClosed &&*/ checkCell.Connectable && !curCell[horizDir] && !curCell[vertDir] &&
+                       !maze.Cells[checkPos.x, curPos.y][vertDir] && !maze.Cells[curPos.x, checkPos.y][horizDir];
+            }
+
+            void AddNCells(MazeCell curCell, MazeCell checkCell)
+            {
+                curCell.AddNCell(checkCell);
+                checkCell.AddNCell(curCell);
+            }
         }
     }
 }
