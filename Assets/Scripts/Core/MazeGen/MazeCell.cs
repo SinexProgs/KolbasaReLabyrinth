@@ -45,6 +45,10 @@ namespace KRL.Core.MazeGen
         {
             get => (Flags & MCF.CornerOfBigRoom) == MCF.CornerOfBigRoom; set => Flags = value ? Flags | MCF.CornerOfBigRoom : Flags & ~MCF.CornerOfBigRoom;
         }
+        public bool PathfindingOpened
+        {
+            get => (Flags & MCF.PathfindingOpened) == MCF.PathfindingOpened; set => Flags = value ? Flags | MCF.PathfindingOpened : Flags & ~MCF.PathfindingOpened;
+        }
         public bool PathfindingClosed
         {
             get => (Flags & MCF.PathfindingClosed) == MCF.PathfindingClosed; set => Flags = value ? Flags | MCF.PathfindingClosed : Flags & ~MCF.PathfindingClosed;

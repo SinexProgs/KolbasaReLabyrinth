@@ -20,6 +20,7 @@ namespace KRL.Core.Pathfinding
             MazeCell startCell = maze.Cells[startPos.x, startPos.y];
             MazeCell targetCell = maze.Cells[targetPos.x, targetPos.y];
 
+            startCell.PathfindingOpened = true;
             _openedCellsBuffer.Add(startCell);
             while (_openedCellsBuffer.Count > 0)
             {
@@ -40,12 +41,17 @@ namespace KRL.Core.Pathfinding
                     if (neighbourCell == null) break;
                     if (neighbourCell.PathfindingClosed) continue;
                     int costToNeighbour = currentCell.GCost + GetDistance(currentCell.Position, neighbourCell.Position);
-                    if (costToNeighbour < neighbourCell.GCost || !_openedCellsBuffer.Contains(neighbourCell))
+                    bool cellNotOpened = !neighbourCell.PathfindingOpened;
+                    if (costToNeighbour < neighbourCell.GCost || cellNotOpened)
                     {
                         neighbourCell.GCost = (ushort)costToNeighbour;
                         neighbourCell.HCost = (ushort)GetDistance(neighbourCell.Position, targetPos);
                         neighbourCell.PrevCell.cell1 = currentCell; // PrevCell.cell1 === Parent
-                        if (!_openedCellsBuffer.Contains(neighbourCell)) _openedCellsBuffer.Add(neighbourCell);
+                        if (cellNotOpened)
+                        {
+                            neighbourCell.PathfindingOpened = true;
+                            _openedCellsBuffer.Add(neighbourCell);
+                        }
                     }
                 }
             }
@@ -56,12 +62,10 @@ namespace KRL.Core.Pathfinding
             {
                 _openedCellsBuffer.Clear();
                 //_closedCellsBuffer.Clear();
-                for (int x = 0; x < maze.Width; x++)
+                foreach (MazeCell cell in maze.Cells)
                 {
-                    for (int y = 0; y < maze.Height; y++)
-                    {
-                        maze.Cells[x, y].PathfindingClosed = false;
-                    }
+                    const MazeCellFlags flagsMask = ~(MazeCellFlags.PathfindingOpened | MazeCellFlags.PathfindingClosed);
+                    cell.Flags &= flagsMask;
                 }
             }
         }

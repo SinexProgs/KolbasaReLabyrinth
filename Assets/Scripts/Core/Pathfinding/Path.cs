@@ -24,7 +24,7 @@ namespace KRL.Core.Pathfinding
         public Vector2Int GetPoint(int point) => _pathPoints[_pointsCount - point - 1];
         public int PointsCount => _pointsCount;
         
-        public int GetLength()
+        public int GetPathCost()
         {
             int pointsCount = _pathPoints.Count;
             if (pointsCount == 0) return 0;
@@ -46,7 +46,7 @@ namespace KRL.Core.Pathfinding
             return totalLength;
         }
         
-        public float GetActualLength()
+        public float GetPathLength()
         {
             int pointsCount = _pathPoints.Count;
             if (pointsCount == 0) return 0f;
@@ -67,22 +67,5 @@ namespace KRL.Core.Pathfinding
             
             return totalLength;
         }
-        
-        /*public void Simplify()
-        {
-            int length = PathPoints.Count;
-            if (length == 0) return;
-            Vector2Int prevPos = PathPoints[length - 1];
-            for (int i = length - 2; i >= 1; i--)
-            {
-                if (IsSameAxis(prevPos, PathPoints[i]))
-                {
-                    
-                }
-            }
-
-            bool IsSameAxis(Vector2Int a, Vector2Int b) => a.x == b.x || a.y == b.y;
-            int ManhDist(Vector2Int a, Vector2Int b) => Math.Abs(a.x - b.x) + Math.Abs(b.x - b.x);
-        }*/
     }
 }

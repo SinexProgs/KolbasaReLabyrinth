@@ -457,7 +457,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   MazeGenerator: {fileID: 1400768684}
-  StartPos: {x: 120, y: 249}
+  StartPos: {x: 9, y: 6}
   EndPos: {x: 0, y: 0}
   AutoUpdate: 1
 --- !u!4 &965016472
