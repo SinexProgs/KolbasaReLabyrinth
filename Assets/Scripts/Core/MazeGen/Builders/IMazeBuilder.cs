@@ -2,6 +2,6 @@ namespace KRL.Core.MazeGen.Builders
 {
     public interface IMazeBuilder
     {
-        public void BuildMaze(Maze maze);
+        public MazeChunk[][] BuildMaze(Maze maze);
     }
 }

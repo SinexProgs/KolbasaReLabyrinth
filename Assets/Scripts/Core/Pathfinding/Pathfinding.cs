@@ -12,7 +12,7 @@ namespace KRL.Core.Pathfinding
     {
         private static PathfindingHeap _openedCellsBuffer = new PathfindingHeap();
         //private static HashSet<MazeCell> _closedCellsBuffer = new HashSet<MazeCell>();
-
+        
         private static readonly Vector2Int UndefV2 = -Vector2Int.one;
         
         public static void CalculatePath(Maze maze, Vector2Int startPos, Vector2Int targetPos, Path path)
@@ -31,7 +31,7 @@ namespace KRL.Core.Pathfinding
                 if (currentCell == targetCell)
                 {
                     TracePath(startCell, targetCell, path);
-                    Cleanup();
+                    Cleanup(maze);
                     return;
                 }
 
@@ -40,12 +40,12 @@ namespace KRL.Core.Pathfinding
                     MazeCell neighbourCell = currentCell.GetNCell(i);
                     if (neighbourCell == null) break;
                     if (neighbourCell.PathfindingClosed) continue;
-                    int costToNeighbour = currentCell.GCost + GetDistance(currentCell.Position, neighbourCell.Position);
+                    int costToNeighbour = currentCell.GCost + GetOneDistance(currentCell.Position, neighbourCell.Position);
                     bool cellNotOpened = !neighbourCell.PathfindingOpened;
                     if (costToNeighbour < neighbourCell.GCost || cellNotOpened)
                     {
-                        neighbourCell.GCost = (ushort)costToNeighbour;
-                        neighbourCell.HCost = (ushort)GetDistance(neighbourCell.Position, targetPos);
+                        neighbourCell.GCost = costToNeighbour;
+                        neighbourCell.HCost = GetDistance(neighbourCell.Position, targetPos);
                         neighbourCell.PrevCell.cell1 = currentCell; // PrevCell.cell1 === Parent
                         if (cellNotOpened)
                         {
@@ -56,17 +56,17 @@ namespace KRL.Core.Pathfinding
                 }
             }
 
-            Cleanup();
-
-            void Cleanup()
+            Cleanup(maze);
+        }
+        
+        private static void Cleanup(Maze maze)
+        {
+            _openedCellsBuffer.Clear();
+            //_closedCellsBuffer.Clear();
+            foreach (MazeCell cell in maze.Cells)
             {
-                _openedCellsBuffer.Clear();
-                //_closedCellsBuffer.Clear();
-                foreach (MazeCell cell in maze.Cells)
-                {
-                    const MazeCellFlags flagsMask = ~(MazeCellFlags.PathfindingOpened | MazeCellFlags.PathfindingClosed);
-                    cell.Flags &= flagsMask;
-                }
+                const MazeCellFlags flagsMask = ~(MazeCellFlags.PathfindingOpened | MazeCellFlags.PathfindingClosed);
+                cell.Flags &= flagsMask;
             }
         }
 
@@ -103,6 +103,11 @@ namespace KRL.Core.Pathfinding
             if (dst.x > dst.y)
                 return DiagonalCost * dst.y + StraightCost * (dst.x - dst.y);
             return DiagonalCost * dst.x + StraightCost * (dst.y - dst.x);
+        }
+        private static int GetOneDistance(Vector2Int a, Vector2Int b)
+        {
+            Vector2Int dst = VectorUtils.Abs(a - b);
+            return VectorUtils.SumOfValues(dst) == 2 ? DiagonalCost : StraightCost;
         }
 
         public static void ProcessNeighboursForMaze(Maze maze)

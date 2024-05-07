@@ -125,6 +125,15 @@ public class MazeGenTest : MonoBehaviour
             Gizmos.color = Color.yellow;
             Gizmos.DrawRay(_maze.Exit.DoorPosition.ToVector3(Vec2Comp.X, Vec2Comp.Value, Vec2Comp.Y, 0.5f),
                 dirRot * Vector3.forward);
+            
+            var curChunk = _maze.Chunks[0][0];
+            int perimeter = curChunk.GetPerimeter();
+            for (int i = 0; i < perimeter; i++)
+            {
+                Gizmos.color = new Color(0f, 1f, 0f, 0.5f);
+                if (i == (int)time % perimeter)Gizmos.color = new Color(0f, 0.5f, 1f, 0.5f);
+                Gizmos.DrawSphere(curChunk.GetBorderPos(i).ToVector3Int(), 0.25f);
+            }
         }
 
         /*if (d_PrevTime <= Time.realtimeSinceStartup)
@@ -186,7 +195,7 @@ public class MazeGenTest : MonoBehaviour
     {
         if (PlanarBuilder != null)
         {
-            PlanarBuilder.BuildMaze(_maze);
+            _maze.SetChunks(PlanarBuilder.BuildMaze(_maze));
             return;
         }
         _cellGrid = new MazeGenTestCell[Parameters.Width, Parameters.Height];

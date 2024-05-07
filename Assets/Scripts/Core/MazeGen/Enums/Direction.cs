@@ -63,6 +63,26 @@ namespace KRL.Core.MazeGen.Enums
 
             throw new Exception($"Can't calculate direction from zero vector! {vector}");
         }
+        public static (Direction dir1, Direction dir2) VectorTo2Directions(Vector2Int vector)
+        {
+            Direction dir1 = default, dir2 = default;
+            bool setYForX = false;
+            switch (vector.x)
+            {
+                case > 0: dir1 = Direction.Right; break;
+                case < 0: dir1 = Direction.Left; break;
+                default: setYForX = true; break;
+            }
+            switch (vector.y)
+            {
+                case > 0: dir2 = Direction.Up; break;
+                case < 0: dir2 = Direction.Down; break;
+                default: dir2 = dir1; break;
+            }
+            if (setYForX) dir1 = dir2;
+            
+            return (dir1, dir2);
+        }
 
         public static (Direction xDir, Direction yDir) VectorToSidedDirections(Vector2Int vector)
         {

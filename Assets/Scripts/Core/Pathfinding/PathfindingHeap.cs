@@ -21,27 +21,29 @@ namespace KRL.Core.Pathfinding
 
         public MazeCell PopTop()
         {
+            int lastIndex = _list.Count - 1;
             var result = PeekTop();
-            Swap(0, _list.Count - 1);
-            _list.RemoveAt(_list.Count - 1);
+            Swap(0, lastIndex);
+            _list.RemoveAt(lastIndex);
             HeapifyDown(0);
             return result;
         }
 
         public void Remove(MazeCell value)
         {
-            if (_list[_list.Count - 1] == value)
+            int lastIndex = _list.Count - 1;
+            if (_list[lastIndex] == value)
             {
-                _list.RemoveAt(_list.Count - 1);
+                _list.RemoveAt(lastIndex);
                 return;
             }
 
             var index = _list.IndexOf(value);
-            Swap(index, _list.Count - 1);
-            _list.RemoveAt(_list.Count - 1);
+            Swap(index, lastIndex);
+            _list.RemoveAt(lastIndex);
 
             int parentIndex = (index - 1) / 2;
-            if (_list[index].FCost - _list[parentIndex].FCost < 0)
+            if (_list[index].FCost < _list[parentIndex].FCost)
             {
                 HeapifyUp(index);
             }
@@ -70,9 +72,11 @@ namespace KRL.Core.Pathfinding
             while (index > 0)
             {
                 int parentIndex = (index - 1) / 2;
-                if (_list[index].FCost - _list[parentIndex].FCost < 0)
+                var indexValue = _list[index];
+                var parentIndexValue = _list[parentIndex];
+                if (indexValue.FCost < parentIndexValue.FCost)
                 {
-                    Swap(index, parentIndex);
+                    Swap(index, parentIndex, indexValue, parentIndexValue);
                     index = parentIndex;
                 }
                 else
@@ -84,28 +88,35 @@ namespace KRL.Core.Pathfinding
 
         private void HeapifyDown(int index)
         {
+            var listCount = _list.Count;
             while (true)
             {
                 var leftChildIndex = index * 2 + 1;
-                if (leftChildIndex >= _list.Count)
+                if (leftChildIndex >= listCount)
                 {
                     return;
                 }
 
+                var leftChildValue = _list[leftChildIndex];
+
                 var bestChildIndex = leftChildIndex;
+                var bestChildValue = leftChildValue;
 
                 var rightChildIndex = index * 2 + 2;
-                if (rightChildIndex < _list.Count)
+                if (rightChildIndex < listCount)
                 {
-                    if (_list[rightChildIndex].FCost - _list[leftChildIndex].FCost < 0)
+                    var rightChildValue = _list[rightChildIndex];
+                    if (rightChildValue.FCost < leftChildValue.FCost)
                     {
                         bestChildIndex = rightChildIndex;
+                        bestChildValue = rightChildValue;
                     }
                 }
 
-                if (_list[bestChildIndex].FCost - _list[index].FCost < 0)
+                var indexValue = _list[index];
+                if (bestChildValue.FCost < indexValue.FCost)
                 {
-                    Swap(bestChildIndex, index);
+                    Swap(bestChildIndex, index, bestChildValue, indexValue);
                     index = bestChildIndex;
                 }
                 else
@@ -120,6 +131,11 @@ namespace KRL.Core.Pathfinding
             var t = _list[i];
             _list[i] = _list[j];
             _list[j] = t;
+        }
+        private void Swap(int i, int j, MazeCell iVal, MazeCell jVal)
+        {
+            _list[i] = jVal;
+            _list[j] = iVal;
         }
     }
 }

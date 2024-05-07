@@ -39,7 +39,7 @@ namespace KRL.Core.MazeGen
             (MazeCell cell, Direction dir)[] unvCellsBuffer = new (MazeCell cell, Direction dir)[4];
             
             maze.SetExit( PlaceAnExit(maze, exitParams) );
-            while (maze.Exit.RoomRect.Contains(startPos))
+            while (maze.Exit.RoomRect.Contains(startPos)) // TODO: retarded, correct position with modulo or smth
                 startPos = new Vector2Int(_random.Next(0, maze.Width), _random.Next(0, maze.Height));
             PlaceRooms(maze, parameters);
             GeneratePathLoop(maze, parameters, startPos, startDir, unvCellsBuffer);
@@ -137,40 +137,40 @@ namespace KRL.Core.MazeGen
             // Check right
             checkX = curX + 1;
             if (checkX < width && IsUnvisited(checkX, curY, out rightCell))
-                AddToBuffer(rightCell, Direction.Right);
+                buffer[count++] = (rightCell, Direction.Right);
             
             // Check up
             checkY = curY + 1;
             if (checkY < height && IsUnvisited(curX, checkY, out upCell))
-                AddToBuffer(upCell, Direction.Up);
+                buffer[count++] = (upCell, Direction.Up);
             
             // Check down
             checkY = curY - 1;
             if (checkY >= 0 && IsUnvisited(curX, checkY, out downCell))
-                AddToBuffer(downCell, Direction.Down);
+                buffer[count++] = (downCell, Direction.Down);
             
             // Check left
             checkX = curX - 1;
             if (checkX >= 0 && IsUnvisited(checkX, curY, out leftCell))
-                AddToBuffer(leftCell, Direction.Left);
+                buffer[count++] = (leftCell, Direction.Left);
 
             if (count > 0 || !parameters.Connectiveness.RandomBool(_random)) return count;
             
             // Check right
             if (rightCell != null && rightCell.Connectable)
-                AddToBuffer(rightCell, Direction.Right);
+                buffer[count++] = (rightCell, Direction.Right);
             
             // Check up
             if (upCell != null && upCell.Connectable)
-                AddToBuffer(upCell, Direction.Up);
+                buffer[count++] = (upCell, Direction.Up);
             
             // Check down
             if (downCell != null && downCell.Connectable)
-                AddToBuffer(downCell, Direction.Down);
+                buffer[count++] = (downCell, Direction.Down);
             
             // Check left
             if (leftCell != null && leftCell.Connectable)
-                AddToBuffer(leftCell, Direction.Left);
+                buffer[count++] = (leftCell, Direction.Left);
 
             if (count == 0) return 0;
 
@@ -185,11 +185,6 @@ namespace KRL.Core.MazeGen
                 MazeCell curCell = maze.Cells[x, y];
                 cellOut = curCell;
                 return (!curCell.IsVisited() || (curCell.CornerOfBigRoom && parameters.ExitsFromBigRoom.RandomBool(_random))) && curCell.Connectable;
-            }
-            void AddToBuffer(MazeCell cell, Direction dir)
-            {
-                buffer[count] = (cell, dir);
-                count++;
             }
         }
         

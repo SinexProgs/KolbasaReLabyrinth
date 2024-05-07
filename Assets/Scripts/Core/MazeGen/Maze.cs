@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using KRL.Core.MazeGen.Builders;
 using UnityEngine;
 using KRL.Core.MazeGen.Enums;
 using SinexProgs.Utils.Vector;
@@ -10,10 +11,9 @@ namespace KRL.Core.MazeGen
     public class Maze
     {
         public MazeCell[,] Cells { get; private set; }
-        //public (MazeCell, MazeCell, WallSide) exit;
         public List<Vector2Int> KeyPositions { get; private set; }
-        public List<Vector2Int> NavPoints { get; private set; }
         public MazeExitResult Exit { get; private set; }
+        public MazeChunk[][] Chunks { get; private set; }
         
         public int Width { get; private set; }
         public int Height { get; private set; }
@@ -33,6 +33,7 @@ namespace KRL.Core.MazeGen
         }
         
         public void SetExit(MazeExitResult exitResult) => Exit = exitResult;
+        public void SetChunks(MazeChunk[][] chunks) => Chunks = chunks;
         
         public void ScanKeyPositions(MazeMiscParameters parameters)
         {
@@ -82,17 +83,66 @@ namespace KRL.Core.MazeGen
                 }
             }
         }
-        public void GenerateNavigation()
+
+        public void GenerateChunksCulling()
         {
-            NavPoints = new List<Vector2Int>();
-            for (int x = 0; x < Width; x++)
+            Vector2Int chunksCount = BuildersUtils.GetChunksCount(this);
+            Stack<MazeCell> scanCellsBuffer = new Stack<MazeCell>();
+            
+            for (int chunkX = 0; chunkX < chunksCount.x; chunkX++)
+            for (int chunkY = 0; chunkY < chunksCount.y; chunkY++)
             {
-                for (int y = 0; y < Height; y++)
+                Vector2Int chunkPos = new Vector2Int(chunkX, chunkY);
+                MazeChunk curChunk = Chunks[chunkX][chunkY];
+                RectInt chunkRect = curChunk.ChunkRect;
+                int chunkPerimeter = curChunk.GetPerimeter();
+                for (int i = 0; i < chunkPerimeter; i++)
                 {
-                    MazeCell curCell = Cells[x, y];
-                    if (curCell.GetShape() != MazeCell.CellShape.Straight && curCell.Connectable)
-                        NavPoints.Add(new Vector2Int(x, y));
+                    Vector2Int curPos = curChunk.GetBorderPos(i);
                 }
+            }
+
+            int GetSideMaxLength(Direction dir, RectInt rect)
+            {
+                return dir.IsHorizontal() ? rect.height : rect.width;
+            }
+        }
+
+        public void StartCullingScan(MazeChunk curChunk, Vector2Int pos, Direction dir1, Direction dir2)
+        {
+            const MazeCellFlags flagMask = MazeCellFlags.PathfindingClosed | MazeCellFlags.PathfindingOpened;
+            const MazeCellFlags flagMaskInv = ~flagMask;
+            MazeCell curCell = Cells[pos.x, pos.y];
+            Vector2Int dirVec1 = DirectionUtils.DirectionToVector(dir1), dirVec2 = DirectionUtils.DirectionToVector(dir2);
+            bool breakIfNoWay = false;
+            while (true)
+            {
+                Vector2Int nextPos1 = curCell.Position + dirVec1;
+                Vector2Int nextPos2 = curCell.Position + dirVec2;
+                MazeCell nextCell = null;
+                if ((IsValidPosition(nextPos1) && !curCell[dir1] && ((nextCell = Cells[nextPos1.x, nextPos1.y]).Flags & flagMask) == 0) ||
+                    (IsValidPosition(nextPos2) && !curCell[dir2] && ((nextCell = Cells[nextPos2.x, nextPos2.y]).Flags & flagMask) == 0))
+                {
+                    nextCell.Flags |= flagMask;
+                    curCell = nextCell;
+                    Debug.DrawRay(curCell.Position.ToVector3Int(), Vector3.up, Color.yellow, 10f);
+                    /*Vector2Int cellChunkPos = BuildersUtils.GetChunk(curCell.Position);
+                    MazeChunk cellChunk = Chunks[cellChunkPos.x][cellChunkPos.y];
+                    cellChunk.AddChunkToVisible(curChunk);
+                    curChunk.AddChunkToVisible(cellChunk);*/
+                    breakIfNoWay = false;
+                    continue;
+                }
+                else if (breakIfNoWay) break;
+                Vector2Int nextOppPos1 = curCell.Position - dirVec1;
+                Vector2Int nextOppPos2 = curCell.Position - dirVec2;
+                if ((IsValidPosition(nextOppPos1) && (nextCell = Cells[nextOppPos1.x, nextOppPos1.y]).PathfindingOpened) ||
+                    (IsValidPosition(nextOppPos2) && (nextCell = Cells[nextOppPos2.x, nextOppPos2.y]).PathfindingOpened))
+                {
+                    curCell.PathfindingOpened = false;
+                    curCell = nextCell;
+                }
+                else breakIfNoWay = true;
             }
         }
 
@@ -109,7 +159,7 @@ namespace KRL.Core.MazeGen
             int dirXSign = Math.Sign(direction.x);
             int dirYSign = Math.Sign(direction.y);
             Direction wall = dirs.mDir;
-            if (direction.x == direction.y)
+            if (Math.Abs(direction.x) == Math.Abs(direction.y))
             {
                 do
                 {
@@ -219,7 +269,7 @@ namespace KRL.Core.MazeGen
             int dirYSign = Math.Sign(direction.y);
             Direction wall = dirs.mDir;
             MazeCell curCell = null;
-            if (direction.x == direction.y)
+            if (Math.Abs(direction.x) == Math.Abs(direction.y))
             {
                 do
                 {
@@ -338,7 +388,7 @@ namespace KRL.Core.MazeGen
             int dirYSign = Math.Sign(direction.y);
             Direction wall = dirs.mDir;
             MazeCell curCell = null;
-            if (direction.x == direction.y)
+            if (Math.Abs(direction.x) == Math.Abs(direction.y))
             {
                 do
                 {
@@ -458,7 +508,7 @@ namespace KRL.Core.MazeGen
             int dirYSign = Math.Sign(direction.y);
             Direction wall = dirs.mDir;
             MazeCell curCell = null;
-            if (direction.x == direction.y)
+            if (Math.Abs(direction.x) == Math.Abs(direction.y))
             {
                 do
                 {

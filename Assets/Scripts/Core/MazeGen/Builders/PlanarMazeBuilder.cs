@@ -14,37 +14,37 @@ namespace KRL.Core.MazeGen.Builders
         [Header("Geometry")]
         [SerializeField, Range(0f, 1f)] private float _wallThickness = 0.125f;
         [SerializeField] private float _wallHeight = 1f;
-        [SerializeField] private bool _splitIntoChunks;
         [Header("Texture")]
         [SerializeField] private Vector2 _textureTiling = Vector2.one;
         [SerializeField] private Vector2 _textureOffset = Vector2.zero;
         [SerializeField] private Material _material;
 
         private Stopwatch _sw = new();
-        private List<GameObject> _prevChunks = new List<GameObject>();
-
-        private static readonly Vector2Int ChunkSize2D = new(BuildersConsts.ChunkSize, BuildersConsts.ChunkSize);
         
-        public void BuildMaze(Maze maze)
+        public MazeChunk[][] BuildMaze(Maze maze)
         {
             DEBUG_ClearPrevChunks();
         
             _sw.Restart();
 
-            Vector2Int chunksCount = new Vector2Int(AdvMathf.CeilDivision(maze.Width, BuildersConsts.ChunkSize),
-                                                    AdvMathf.CeilDivision(maze.Height, BuildersConsts.ChunkSize));
-            
-            for (int chuckX = 0; chuckX < chunksCount.x; chuckX++)
-            for (int chuckY = 0; chuckY < chunksCount.y; chuckY++)
+            Vector2Int chunksCount = BuildersUtils.GetChunksCount(maze);
+            MazeChunk[][] mazeChunks = new MazeChunk[chunksCount.x][];
+            for (int i = 0; i < chunksCount.x; i++)
+                mazeChunks[i] = new MazeChunk[chunksCount.y];
+
+            for (int chunkX = 0; chunkX < chunksCount.x; chunkX++)
+            for (int chunkY = 0; chunkY < chunksCount.y; chunkY++)
             {
+                Vector2Int chunkPos = new Vector2Int(chunkX, chunkY);
+                
                 Mesh mesh = new Mesh();
                 List<Vector3> verts = new();
                 List<int> tris = new();
                 List<Vector3> norms = new();
                 List<Vector2> uvs = new();
                 MeshData meshData = new MeshData(verts, tris, norms, uvs);
-                
-                RectInt curChunk = GetChunkRect(new Vector2Int(chuckX, chuckY));
+
+                RectInt curChunk = BuildersUtils.GetChunkRect(chunkPos);
                 curChunk.xMax = Math.Min(curChunk.xMax, maze.Width);
                 curChunk.yMax = Math.Min(curChunk.yMax, maze.Height);
                 for (int x = curChunk.xMin; x < curChunk.xMax; x++)
@@ -58,16 +58,21 @@ namespace KRL.Core.MazeGen.Builders
                 mesh.SetTriangles(tris, 0);
                 mesh.SetNormals(norms);
                 mesh.SetUVs(0, uvs);
-                //mesh.Optimize();
+                mesh.Optimize();
                 //_testMeshFilter.sharedMesh = mesh;
-                GameObject curChunkGO = new GameObject();
+                GameObject curChunkGO = new GameObject($"Chunk {chunkX} {chunkY}");
+                curChunkGO.transform.parent = transform;
                 curChunkGO.AddComponent<MeshFilter>().sharedMesh = mesh;
-                curChunkGO.AddComponent<MeshRenderer>().sharedMaterial = _material;
-                _prevChunks.Add(curChunkGO);
+                var renderer = curChunkGO.AddComponent<MeshRenderer>();
+                renderer.sharedMaterial = _material;
+                curChunkGO.AddComponent<MeshCollider>().sharedMesh = mesh;
+                mazeChunks[chunkX][chunkY] = new MazeChunk(chunkPos, mesh, renderer, BuildersUtils.GetChunkTightRect(maze, chunkPos));
             }
             
             _sw.Stop();
             print($"Mesh created in {_sw.ElapsedMilliseconds} ms ({_sw.ElapsedTicks} ticks)");
+            
+            return mazeChunks;
         }
 
         private void CheckCell(Maze maze, MazeCell cell, MeshData mesh)
@@ -93,7 +98,7 @@ namespace KRL.Core.MazeGen.Builders
 
         private Wall ScanWall(Maze maze, MazeCell startCell, Direction dir)
         {
-            Vector2Int curChunk = GetChunk(startCell.Position);
+            Vector2Int curChunk = BuildersUtils.GetChunk(startCell.Position);
             Vector2Int wallFrom = Vector2Int.zero, wallTo = Vector2Int.zero;
             bool wallFromExtend = false, wallToExtend = false;
             bool wallFromCap = false, wallToCap = false;
@@ -126,7 +131,7 @@ namespace KRL.Core.MazeGen.Builders
                         }
                         break;
                     }
-                    else if (curChunk != GetChunk(curPos)) break;
+                    else if (curChunk != BuildersUtils.GetChunk(curPos)) break;
                 }
                 else break;
             }
@@ -154,7 +159,7 @@ namespace KRL.Core.MazeGen.Builders
                         }
                         break;
                     }
-                    else if (curChunk != GetChunk(curPos)) break;
+                    else if (curChunk != BuildersUtils.GetChunk(curPos)) break;
                 }
                 else break;
             }
@@ -225,18 +230,14 @@ namespace KRL.Core.MazeGen.Builders
             Vector2 rawUV = new Vector2(xUV, position.y);
             return (rawUV / _wallHeight) * _textureTiling + _textureOffset;
         }
-        
-        private Vector2Int GetChunk(Vector2Int point) => point / BuildersConsts.ChunkSize;
-        private RectInt GetChunkRect(Vector2Int chunk)
-        {
-            return new RectInt(chunk * BuildersConsts.ChunkSize, ChunkSize2D);
-        }
-        
+
         public void DEBUG_ClearPrevChunks()
         {
-            foreach (var go in _prevChunks)
+            Transform trans = transform;
+            int childCount = trans.childCount;
+            for (int i = childCount - 1; i >= 0; i--)
             {
-                DestroyImmediate(go);
+                DestroyImmediate(trans.GetChild(i).gameObject);
             }
         }
         
